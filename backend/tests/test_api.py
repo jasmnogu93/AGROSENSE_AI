@@ -407,6 +407,10 @@ def test_home_tower_ai_crop_report_and_apply_profile(client, monkeypatch):
     assert st_res.json()["tower_info"]["crop"] == "Albahaca"
     assert st_res.json()["profile"]["temp_optima_max"] == 27.0
 
+    hist_res = client.get("/api/v1/services/home-tower/history?limit=6")
+    assert hist_res.status_code == 200
+    assert hist_res.json()["modulo"] == "celda-01"
+
     # Verifica que el chat IA tome inmediatamente el cultivo aplicado (Albahaca)
     monkeypatch.setattr(settings, "LLM_API_KEY", "")
     chat_res = client.post("/api/v1/chat/farm", json={"question": "¿Cómo está la temperatura?"})

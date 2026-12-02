@@ -5,12 +5,13 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/fondoApp"
+    android:background="@drawable/bg_app_gradient"
     tools:context=".MainActivity">
 
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -22,318 +23,542 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Encabezado Minimalista -->
-            <TextView
-                android:id="@+id/txtTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="AgroSense AI — Mini Torre"
-                android:textColor="@color/textoOscuro"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtMqttStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="16dp"
-                android:text="MQTT: Conectando a broker.emqx.io..."
-                android:textColor="@color/gris"
-                android:textSize="14sp" />
-
-            <!-- Tarjeta 1: Temperatura -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardTemperature"
+            <!-- HEADER BOTÁNICO AZUL-AGUA Y VERDE -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_header_botanical"
+                android:orientation="vertical"
+                android:padding="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:contentDescription="Icono temperatura"
-                        android:src="@drawable/ic_thermometer" />
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:contentDescription="Logo AgroSense AI"
+                        android:src="@drawable/ic_leaf_vpd"
+                        app:tint="#A7F3D0" />
 
-                    <TextView
-                        android:id="@+id/txtTemperature"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Temp. Interior:\n-- °C"
-                        android:textColor="#FF5722"
-                        android:textSize="20sp" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/txtTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="AgroSense AI"
+                            android:textColor="@color/white"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Celda 01 • Torre Hidropónica Inteligente"
+                            android:textColor="#BAE6FD"
+                            android:textSize="12sp" />
+                    </LinearLayout>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
 
-            <!-- Tarjeta 2: Humedad -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardHumidity"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/txtMqttStatus"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_pill_status"
+                    android:paddingStart="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="5dp"
+                    android:text="MQTT: Conectando..."
+                    android:textColor="#E0F2FE"
+                    android:textSize="12sp" />
 
-                    <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:contentDescription="Icono humedad"
-                        android:src="@drawable/ic_humidity" />
-
-                    <TextView
-                        android:id="@+id/txtHumidity"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Hum. Interior:\n-- %"
-                        android:textColor="#03A9F4"
-                        android:textSize="20sp" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Tarjeta 2b: Clima Exterior (DHT11) -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardExteriorEnv"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/txtActiveCrop"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:layout_marginTop="8dp"
+                    android:text="Cultivo Activo: Frutilla Hidropónica"
+                    android:textColor="#A7F3D0"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:contentDescription="Icono clima exterior"
-                        android:src="@drawable/ic_thermometer" />
-
-                    <TextView
-                        android:id="@+id/txtExteriorEnv"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Exterior (DHT11):\n-- °C | -- %"
-                        android:textColor="@color/textoOscuro"
-                        android:textSize="18sp" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Tarjeta 3: Nivel de Estanque -->
-            <androidx.cardview.widget.CardView
+            <!-- TARJETA DESTACADA: NIVEL DE ESTANQUE (AZUL-AGUA) -->
+            <LinearLayout
                 android:id="@+id/cardWaterLevel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
+                android:background="@drawable/bg_card_water"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:contentDescription="Icono nivel estanque"
+                        android:src="@drawable/ic_water_level"
+                        app:tint="@color/humedadCeleste" />
 
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:contentDescription="Icono nivel estanque"
-                            android:src="@drawable/ic_water_level" />
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/txtWaterLevel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
                             android:fontFamily="sans-serif-medium"
-                            android:text="Nivel Estanque:\n-- %"
-                            android:textColor="@color/Verde"
-                            android:textSize="20sp" />
+                            android:text="Nivel Estanque: -- %"
+                            android:textColor="@color/humedadCeleste"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Seguridad física anti-cavitación (&lt; 20%)"
+                            android:textColor="@color/gris"
+                            android:textSize="11sp" />
                     </LinearLayout>
-
-                    <ProgressBar
-                        android:id="@+id/progressWaterLevel"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="10dp"
-                        android:max="100"
-                        android:progress="0"
-                        android:progressTint="@color/Verde" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
 
-            <!-- Tarjeta 4: DPV y Presion -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardVpd"
+                <ProgressBar
+                    android:id="@+id/progressWaterLevel"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="12dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="@color/humedadCeleste" />
+            </LinearLayout>
+
+            <!-- FILA 1 DE KPIs: TEMPERATURA & HUMEDAD INTERIOR -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:id="@+id/cardTemperature"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_plant"
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
                     <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:contentDescription="Icono DPV y presion"
-                        android:src="@drawable/ic_leaf_vpd" />
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Icono temperatura"
+                        android:src="@drawable/ic_thermometer"
+                        app:tint="#34D399" />
+
+                    <TextView
+                        android:id="@+id/txtTemperature"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Temp. Interior:\n-- °C"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardHumidity"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_water"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Icono humedad"
+                        android:src="@drawable/ic_humidity"
+                        app:tint="@color/humedadCeleste" />
+
+                    <TextView
+                        android:id="@+id/txtHumidity"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Hum. Interior:\n-- %"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- FILA 2 DE KPIs: DPV/PRESIÓN & CLIMA EXTERIOR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/cardVpd"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_teal"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Icono DPV"
+                        android:src="@drawable/ic_leaf_vpd"
+                        app:tint="#2DD4BF" />
 
                     <TextView
                         android:id="@+id/txtVpd"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="DPV: -- kPa\nPresión: -- hPa"
-                        android:textColor="@color/textoOscuro"
-                        android:textSize="18sp" />
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
 
-            <!-- Tarjeta 5: Control Manual de Actuadores -->
-            <androidx.cardview.widget.CardView
+                <LinearLayout
+                    android:id="@+id/cardExteriorEnv"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_glass"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Icono clima exterior"
+                        android:src="@drawable/ic_thermometer"
+                        app:tint="#94B8C9" />
+
+                    <TextView
+                        android:id="@+id/txtExteriorEnv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Exterior (DHT11):\n-- °C | -- %"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- TARJETA CONTROL DE BOMBA 5V (SOLO HARDWARE REAL) -->
+            <LinearLayout
                 android:id="@+id/cardControls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="6dp">
+                android:background="@drawable/bg_card_glass"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Control de Bomba 5V — Celda 01"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtActuatorStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="Estado Bomba: OFF"
+                    android:textColor="@color/gris"
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Control Manual — Mini Torre"
-                        android:textColor="@color/textoOscuro"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/txtActuatorStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="12dp"
-                        android:text="Estado Bomba: OFF"
-                        android:textColor="@color/gris"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btnPumpOn"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="@color/Verde"
-                            android:text="Encender Bomba"
-                            android:textColor="@color/white" />
-
-                        <Button
-                            android:id="@+id/btnPumpOff"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="@color/Rojo"
-                            android:text="Apagar Bomba"
-                            android:textColor="@color/white" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
-
-                        <Button
-                            android:id="@+id/btnVentOpen"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#03A9F4"
-                            android:text="Abrir Vent (90°)"
-                            android:textColor="@color/white" />
-
-                        <Button
-                            android:id="@+id/btnVentClose"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="@color/gris"
-                            android:text="Cerrar Vent (0°)"
-                            android:textColor="@color/white" />
-                    </LinearLayout>
+                    android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/btnDoseNutrients"
-                        android:layout_width="match_parent"
+                        android:id="@+id/btnPumpOn"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:backgroundTint="#FF5722"
-                        android:text="Dosificar Nutrientes (+100 pasos)"
-                        android:textColor="@color/white"
-                        android:visibility="gone" />
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/plantGreen"
+                        android:text="Encender Bomba"
+                        android:textColor="#042F2E"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnPumpOff"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1E3A4C"
+                        android:text="Apagar Bomba"
+                        android:textColor="@color/white" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+
+                <!-- Controles ocultos no conectados en maqueta actual -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <Button android:id="@+id/btnVentOpen" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Abrir Vent" />
+                    <Button android:id="@+id/btnVentClose" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cerrar Vent" />
+                </LinearLayout>
+                <Button
+                    android:id="@+id/btnDoseNutrients"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Dosificar"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- NUEVA TARJETA: INFORMES IA POR CULTIVO -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_card_plant"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Asesor e Informes IA por Cultivo"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Elige o escribe un cultivo para generar recomendaciones y adaptar la Celda 01"
+                    android:textColor="@color/gris"
+                    android:textSize="12sp" />
+
+                <Spinner
+                    android:id="@+id/spinnerCrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp" />
+
+                <EditText
+                    android:id="@+id/edtCustomCrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:hint="O escribe otro cultivo (ej. Perejil, Romero)..."
+                    android:inputType="text"
+                    android:padding="12dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/gris"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnGenerateReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/waterBlue"
+                    android:text="Generar Informe IA"
+                    android:textColor="#04121A"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtAiReportResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="12dp"
+                    android:textColor="#E0F2FE"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnApplyCrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/plantGreen"
+                    android:text="Aplicar Parámetros a la Celda 01"
+                    android:textColor="#042F2E"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- NUEVA TARJETA: ASISTENTE BOTÁNICO IA (CHAT + TOKENS) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_card_glass"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Asistente Botánico IA (Chat)"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Consulta en lenguaje natural usando las lecturas en vivo de la Celda 01"
+                    android:textColor="@color/gris"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/edtChatQuestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:hint="Ej: ¿La temperatura actual es óptima?"
+                    android:inputType="text"
+                    android:padding="12dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/gris"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnSendChat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/tealAccent"
+                    android:text="Consultar Asistente IA"
+                    android:textColor="#042F2E"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtChatAnswer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="12dp"
+                    android:textColor="#E0F2FE"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- TARJETA COMPACTA: CONEXIÓN SERVIDOR IA (WI-FI LOCAL) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_card_glass"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Servidor IA / Backend (Wi-Fi o Hotspot)"
+                    android:textColor="#BAE6FD"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Ingresa la IP mostrada en la ventana negra del servidor PC"
+                    android:textColor="@color/gris"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/edtServerUrl"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_dark"
+                        android:hint="http://192.168.1.50:8000"
+                        android:inputType="textUri"
+                        android:padding="10dp"
+                        android:textColor="@color/white"
+                        android:textColorHint="@color/gris"
+                        android:textSize="12.5sp" />
+
+                    <Button
+                        android:id="@+id/btnSaveServerUrl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:backgroundTint="#1E3A4C"
+                        android:text="Guardar"
+                        android:textColor="@color/white"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>

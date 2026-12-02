@@ -38,16 +38,48 @@
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-    body { background-color: #09090b; color: #f4f4f5; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
-    .panel { background-color: #121215; border: 1px solid #27272a; }
-    .panel-subtle { background-color: #18181b; border: 1px solid #27272a; }
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.20), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.18), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(20, 184, 166, 0.14), transparent 45%),
+        #05141c;
+      color: #f0f9ff;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .panel {
+      background: linear-gradient(145deg, rgba(12, 36, 49, 0.78), rgba(7, 25, 34, 0.84));
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      box-shadow: 0 12px 32px rgba(2, 12, 20, 0.42);
+    }
+    .panel-subtle {
+      background: rgba(6, 22, 31, 0.75);
+      border: 1px solid rgba(20, 184, 166, 0.18);
+    }
+    .kpi-water {
+      background: linear-gradient(145deg, rgba(14, 116, 144, 0.34), rgba(8, 47, 73, 0.78));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .kpi-plant {
+      background: linear-gradient(145deg, rgba(6, 95, 70, 0.38), rgba(6, 44, 38, 0.78));
+      border: 1px solid rgba(16, 185, 129, 0.34);
+    }
+    .kpi-aqua {
+      background: linear-gradient(145deg, rgba(2, 132, 199, 0.32), rgba(7, 42, 64, 0.78));
+      border: 1px solid rgba(34, 211, 238, 0.32);
+    }
+    .kpi-teal {
+      background: linear-gradient(145deg, rgba(15, 118, 110, 0.35), rgba(8, 47, 46, 0.78));
+      border: 1px solid rgba(45, 212, 191, 0.32);
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #09090b; }
-    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    ::-webkit-scrollbar-track { background: #05141c; }
+    ::-webkit-scrollbar-thumb { background: #164e63; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0e7490; }
     @media print {
       body { background: #ffffff !important; color: #111827 !important; padding: 12px !important; }
-      header, nav, footer, .print-hidden, #ht-feedback, #tab-field, #tab-vertical-farm { display: none !important; }
+      header, nav, aside, footer, .print-hidden, #ht-feedback, #tab-field, #tab-vertical-farm { display: none !important; }
       #ai-report-card { display: block !important; background: #ffffff !important; color: #111827 !important; border: 1px solid #d1d5db !important; }
       #ai-report-card * { color: #111827 !important; background: transparent !important; border-color: #d1d5db !important; }
     }
@@ -55,30 +87,30 @@
 </head>
 <body class="min-h-screen p-4 md:p-8 flex flex-col justify-between">
 
-  <!-- TOP BAR: Header Editorial Minimalista -->
-  <header class="max-w-7xl w-full mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 mb-4 border-b border-zinc-800 gap-4">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-emerald-400 font-mono text-base font-bold shadow-sm">
+  <!-- TOP BAR: Cabecera Botánica Multi-Torre -->
+  <header class="max-w-7xl w-full mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between pb-5 mb-5 border-b border-cyan-900/50 gap-4">
+    <div class="flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/30 to-emerald-500/30 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-mono text-base font-bold shadow-lg">
         AS
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-base font-semibold text-zinc-100 tracking-tight">AgroSense AI</h1>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Control Modular</span>
+          <h1 class="text-base font-semibold text-sky-50 tracking-tight">AgroSense AI</h1>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Plataforma Multi-Torre</span>
         </div>
-        <p class="text-xs text-zinc-400">Sistema de Monitoreo y Automatización Hidropónica</p>
+        <p class="text-xs text-sky-200/70">Supervisión y Control Hidropónico Modular por Celdas</p>
       </div>
     </div>
 
     <!-- Badges de Conectividad -->
     <div class="flex items-center gap-2.5">
-      <div class="flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="text-[11px] font-mono text-zinc-300">ESP32 Online</span>
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg panel-subtle text-xs text-sky-100">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-[11px] font-mono">ESP32 Online</span>
       </div>
-      <div id="storage-badge" class="flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-300" title="{{ storage_info.detail }}">
-        <span class="w-1.5 h-1.5 rounded-full {{ 'bg-emerald-500' if storage_info.connected else 'bg-amber-500' }}"></span>
-        <span id="storage-badge-label" class="text-[11px] font-mono text-zinc-300">{{ storage_info.label }}</span>
+      <div id="storage-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg panel-subtle text-xs text-sky-100" title="{{ storage_info.detail }}">
+        <span class="w-2 h-2 rounded-full {{ 'bg-sky-400' if storage_info.connected else 'bg-amber-400' }}"></span>
+        <span id="storage-badge-label" class="text-[11px] font-mono">{{ storage_info.label }}</span>
       </div>
     </div>
   </header>
@@ -97,12 +129,12 @@
           <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">Integración II</span>
         </button>
 
-        <!-- Pestaña 2: Mini Torre Domiciliaria (Feria de Innovación) -->
+        <!-- Pestaña 2: Mini Torre Domiciliaria -->
         <button onclick="switchServiceTab('tab-home-tower')" id="btn-tab-home-tower"
                 class="service-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-2 bg-zinc-200 text-zinc-950 font-semibold border-zinc-200 shadow-sm">
           <span>🏠</span>
           <span>Mini Torre Domiciliaria</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-300 text-zinc-900 border border-zinc-400">Feria Innovación</span>
+          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-300 text-zinc-900 border border-zinc-400">Producto En Vivo</span>
         </button>
 
         <!-- Pestaña 3: Invernadero Industrial (Visión Comercial) -->
@@ -514,142 +546,211 @@
         </div>
 
       </div>
-
     </div>
-
   </main>
 
   <!-- ========================================================================= -->
-  <!-- VISTA PRINCIPAL: CELDA HIDROPÓNICA 01 — CONTROL MODULAR                 -->
+  <!-- VISTA PRINCIPAL: CONSOLA MULTI-TORRE (TORRE 01 -> CELDA 01 EN VIVO)       -->
   <!-- ========================================================================= -->
-  <main id="tab-home-tower" class="service-content max-w-7xl w-full mx-auto space-y-6 flex-1">
-    
-    <!-- Banner Principal -->
-    <div class="panel rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-l-4 border-l-emerald-500 print-hidden">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-bold font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            MÓDULO ACTIVO • CELDA 01
-          </span>
-          <h2 class="text-sm font-semibold text-zinc-100">Celda Hidropónica 01 — Control Ambiental y Riego</h2>
-        </div>
-        <p class="text-xs text-zinc-400 mt-1">
-          Cultivo en Celda 01: <span id="ht-active-crop" class="text-emerald-400 font-semibold">{{ home_tower_data.profile.especie }}</span> • Monitoreo en vivo, protección anti-cavitación (&lt; 20%) y asesoría agronómica IA.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="ht-mqtt-badge" class="text-[11px] font-mono px-2 py-1 rounded bg-zinc-900 text-zinc-400 border border-zinc-800 flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
-          <span>MQTT: Conectando...</span>
-        </span>
-        <span class="text-[11px] font-mono px-2 py-1 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">
-          Sinc: <span id="ht-last-sync" class="text-zinc-200">--:--:--</span>
-        </span>
-      </div>
-    </div>
+  <main id="tab-home-tower" class="service-content max-w-7xl w-full mx-auto flex-1">
+    <div class="flex flex-col xl:flex-row gap-6 items-start">
 
-    <!-- Feedback discreto para comandos y estados -->
-    <div id="ht-feedback" class="hidden text-xs font-mono p-3 rounded-lg border transition-all duration-300 print-hidden"></div>
-
-    <!-- GRID DE TELEMETRÍA EN VIVO (CELDA 01) -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 print-hidden">
-      <!-- Nivel de Estanque con Alerta Anti-Cavitación -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Nivel de Agua</span>
-          <span class="text-[10px] font-mono text-zinc-400">GPIO 34</span>
-        </div>
+      <!-- SIDEBAR LATERAL MULTI-TORRE / MULTI-CELDA (ESTILO SAAS) -->
+      <aside class="w-full xl:w-64 shrink-0 panel rounded-2xl p-4 space-y-5 print-hidden">
         <div>
-          <div id="ht-level-val" class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.reservoir_level_percent < 20 %}text-red-400{% else %}text-zinc-100{% endif %}">
-            {{ telemetry.reservoir_level_percent }}%
-          </div>
-          <div class="w-full bg-zinc-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
-            <div id="ht-level-bar" class="h-full rounded-full transition-all duration-300 {% if telemetry.reservoir_level_percent < 20 %}bg-red-500{% else %}bg-emerald-500{% endif %}" style="width: {{ telemetry.reservoir_level_percent }}%"></div>
-          </div>
-        </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Bloqueo bomba: &lt; 20%</span>
-      </div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-sky-300/70 block mb-2.5">Flota de Torres y Celdas</span>
+          <div class="space-y-2">
+            <div class="p-3 rounded-xl bg-gradient-to-r from-sky-500/20 to-emerald-500/20 border border-emerald-400/40">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Torre 01 • Celda 01</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              </div>
+              <span class="text-[11px] text-emerald-200/90 block mt-0.5 truncate" id="sidebar-crop-name">{{ home_tower_data.profile.especie }}</span>
+            </div>
 
-      <!-- Temperatura Interior -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Temp. Interior</span>
-          <span class="text-[10px] font-mono text-zinc-400">Sensor Aire</span>
-        </div>
-        <div id="ht-temp-val" class="text-2xl font-semibold font-mono tracking-tight text-zinc-100">
-          {{ telemetry.air_temperature }}°C
-        </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Óptimo: <span id="ht-temp-range" class="text-zinc-200">{{ home_tower_data.profile.temp_optima_min }}° - {{ home_tower_data.profile.temp_optima_max }}°C</span></span>
-      </div>
+            <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-900/40 opacity-75">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-sky-100/80">Torre 01 • Celda 02</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-900/60 text-sky-200">EXPANSIÓN</span>
+              </div>
+              <span class="text-[10px] text-sky-200/60 block mt-0.5">Lista para enlazar nodo MQTT</span>
+            </div>
 
-      <!-- Humedad Interior -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Hum. Interior</span>
-          <span class="text-[10px] font-mono text-zinc-400">Humedad Rel.</span>
-        </div>
-        <div id="ht-hum-val" class="text-2xl font-semibold font-mono tracking-tight text-zinc-100">
-          {{ telemetry.air_humidity }}%
-        </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Meta: <span id="ht-hum-range" class="text-zinc-200">{{ home_tower_data.profile.humedad_optima_min }}% - {{ home_tower_data.profile.humedad_optima_max }}%</span></span>
-      </div>
-
-      <!-- DPV Fisiológico y Presión Barométrica -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>DPV Ambiente</span>
-          <span class="text-[10px] font-mono text-zinc-400">Tetens</span>
-        </div>
-        <div>
-          <div class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.vpd_kpa and telemetry.vpd_kpa > home_tower_data.profile.dpv_optimo_max_kpa %}text-amber-400{% else %}text-emerald-400{% endif %}">
-            <span id="ht-dpv-val">{{ telemetry.vpd_kpa }}</span> <span class="text-xs font-normal text-zinc-400">kPa</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-2 pt-2 border-t border-zinc-800/60 font-mono">
-            <span>Presión:</span>
-            <span id="ht-pressure-val" class="text-zinc-200">{{ telemetry.barometric_pressure_hpa if telemetry.barometric_pressure_hpa else '1013.25' }} hPa</span>
+            <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-900/40 opacity-75">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-sky-100/80">Torre 02 • Nave Norte</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300">MULTI-RACK</span>
+              </div>
+              <span class="text-[10px] text-sky-200/60 block mt-0.5">Escalamiento empresarial</span>
+            </div>
           </div>
         </div>
-        <span class="text-[10px] text-zinc-400 mt-1 block">Meta: <span id="ht-dpv-range" class="text-zinc-200">{{ home_tower_data.profile.dpv_optimo_min_kpa }} - {{ home_tower_data.profile.dpv_optimo_max_kpa }}</span> kPa</span>
-      </div>
 
-      <!-- Estado Bomba 5V -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Bomba de Agua 5V</span>
-          <span class="text-[10px] font-mono text-zinc-400">GPIO 26</span>
-        </div>
-        <div id="ht-pump-val" class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.pump_active %}text-emerald-400{% else %}text-zinc-400{% endif %}">
-          {{ "ENCENDIDA" if telemetry.pump_active else "APAGADA" }}
-        </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Relé 5V optoacoplado</span>
-      </div>
-
-      <!-- Clima Exterior & Meta Nutritiva -->
-      <div class="panel rounded-xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Clima Exterior</span>
-          <span class="text-[10px] font-mono text-zinc-400">DHT11 • GPIO 4</span>
-        </div>
-        <div>
-          <div class="text-xl font-semibold font-mono tracking-tight text-zinc-100 flex items-baseline gap-1">
-            <span id="ht-ext-temp-val">--</span><span class="text-xs font-normal text-zinc-400">°C</span>
-            <span class="text-zinc-600 font-light">/</span>
-            <span id="ht-ext-hum-val">--</span><span class="text-xs font-normal text-zinc-400">%</span>
-          </div>
-          <div class="mt-2 pt-2 border-t border-zinc-800/60 text-[11px] font-mono text-zinc-400">
-            <span>Meta pH / EC:</span>
-            <span id="ht-ph-ec-meta" class="block text-emerald-400 font-semibold mt-0.5">{{ home_tower_data.profile.ph_rango }} | {{ home_tower_data.profile.ec_rango }}</span>
+        <div class="pt-3 border-t border-cyan-900/40">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-sky-300/70 block mb-2">Navegación Rápida</span>
+          <div class="grid grid-cols-2 xl:grid-cols-1 gap-1.5 text-xs">
+            <a href="#sec-kpis" class="px-3 py-2 rounded-lg bg-sky-500/10 text-sky-100 hover:bg-sky-500/20 border border-sky-500/20 transition">Monitoreo en Vivo</a>
+            <a href="#sec-chart" class="px-3 py-2 rounded-lg text-sky-200/80 hover:bg-sky-900/40 transition">Tendencia Histórica</a>
+            <a href="#sec-controls" class="px-3 py-2 rounded-lg text-sky-200/80 hover:bg-sky-900/40 transition">Bomba y Ciclos</a>
+            <a href="#sec-ai-reports" class="px-3 py-2 rounded-lg text-emerald-200/90 hover:bg-emerald-900/30 transition">Informes IA &amp; Chat</a>
           </div>
         </div>
-        <span class="text-[10px] text-zinc-400 mt-1 block">Referencia cultivo</span>
-      </div>
-    </div>
+      </aside>
 
-    <!-- DOS COLUMNAS: CONTROL BOMBA & RECIRCULACIÓN (IZQ) vs INFORME IA & SEGURIDAD (DER) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- COLUMNA IZQUIERDA (5 Cols): Bomba 5V, Ciclos en Segundos y Seguridad -->
-      <div class="lg:col-span-5 space-y-6 print-hidden">
+      <!-- ÁREA PRINCIPAL DE OPERACIÓN (CELDA 01) -->
+      <div class="flex-1 w-full space-y-6">
+
+        <!-- Banner Principal -->
+        <div id="sec-kpis" class="panel rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-l-4 border-l-sky-400 print-hidden">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                TORRE 01 • CELDA 01 ACTIVA
+              </span>
+              <h2 class="text-sm font-semibold text-white">Centro de Control Ambiental y Riego Hidropónico</h2>
+            </div>
+            <p class="text-xs text-sky-100/75 mt-1">
+              Cultivo en Celda 01: <span id="ht-active-crop" class="text-emerald-300 font-semibold">{{ home_tower_data.profile.especie }}</span> • Supervisión multi-torre, corte de seguridad (&lt; 20%) e inteligencia agronómica.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="ht-mqtt-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg panel-subtle text-sky-200 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+              <span>MQTT: Conectando...</span>
+            </span>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg panel-subtle text-sky-200">
+              Sinc: <span id="ht-last-sync" class="text-white">--:--:--</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Feedback discreto para comandos y estados -->
+        <div id="ht-feedback" class="hidden text-xs font-mono p-3 rounded-xl border transition-all duration-300 print-hidden"></div>
+
+        <!-- GRID DE TELEMETRÍA BOTÁNICA COLORIDA -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 print-hidden">
+          <!-- Nivel de Estanque con Anillo SVG Circular Azul-Agua -->
+          <div class="kpi-water rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-sky-100/80 mb-1">
+              <span class="font-medium">Nivel Agua</span>
+              <span class="text-[10px] font-mono text-sky-300">GPIO 34</span>
+            </div>
+            <div class="flex items-center gap-3 my-1">
+              <div class="relative w-12 h-12 shrink-0">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" stroke="rgba(148, 163, 184, 0.25)" stroke-width="4" fill="none"></circle>
+                  <circle id="ht-water-ring" cx="22" cy="22" r="18"
+                          stroke="{% if telemetry.reservoir_level_percent < 20 %}#f87171{% else %}#38bdf8{% endif %}"
+                          stroke-width="4" stroke-linecap="round" fill="none"
+                          stroke-dasharray="113.1"
+                          stroke-dashoffset="{{ 113.1 - (113.1 * telemetry.reservoir_level_percent / 100.0) }}"></circle>
+                </svg>
+              </div>
+              <div>
+                <div id="ht-level-val" class="text-xl font-bold font-mono tracking-tight {% if telemetry.reservoir_level_percent < 20 %}text-red-300{% else %}text-sky-50{% endif %}">
+                  {{ telemetry.reservoir_level_percent }}%
+                </div>
+                <div class="w-16 bg-sky-950/80 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                  <div id="ht-level-bar" class="h-full rounded-full transition-all duration-300 {% if telemetry.reservoir_level_percent < 20 %}bg-red-400{% else %}bg-sky-400{% endif %}" style="width: {{ telemetry.reservoir_level_percent }}%"></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-[10px] text-sky-200/75 mt-1 block">Corte seguro: &lt; 20%</span>
+          </div>
+
+          <!-- Temperatura Interior (Verde Planta) -->
+          <div class="kpi-plant rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-emerald-100/80 mb-2">
+              <span class="font-medium">Temp. Interior</span>
+              <span class="text-[10px] font-mono text-emerald-300">Aire</span>
+            </div>
+            <div id="ht-temp-val" class="text-2xl font-bold font-mono tracking-tight text-white">
+              {{ telemetry.air_temperature }}°C
+            </div>
+            <span class="text-[10px] text-emerald-200/80 mt-2 block">Óptimo: <span id="ht-temp-range" class="text-white font-medium">{{ home_tower_data.profile.temp_optima_min }}° - {{ home_tower_data.profile.temp_optima_max }}°C</span></span>
+          </div>
+
+          <!-- Humedad Interior (Azul Agua Claro) -->
+          <div class="kpi-aqua rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-cyan-100/80 mb-2">
+              <span class="font-medium">Hum. Interior</span>
+              <span class="text-[10px] font-mono text-cyan-300">HR %</span>
+            </div>
+            <div id="ht-hum-val" class="text-2xl font-bold font-mono tracking-tight text-white">
+              {{ telemetry.air_humidity }}%
+            </div>
+            <span class="text-[10px] text-cyan-200/80 mt-2 block">Meta: <span id="ht-hum-range" class="text-white font-medium">{{ home_tower_data.profile.humedad_optima_min }}% - {{ home_tower_data.profile.humedad_optima_max }}%</span></span>
+          </div>
+
+          <!-- DPV Fisiológico y Presión Barométrica (Teal) -->
+          <div class="kpi-teal rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-teal-100/80 mb-2">
+              <span class="font-medium">DPV Ambiente</span>
+              <span class="text-[10px] font-mono text-teal-300">Tetens</span>
+            </div>
+            <div>
+              <div class="text-2xl font-bold font-mono tracking-tight {% if telemetry.vpd_kpa and telemetry.vpd_kpa > home_tower_data.profile.dpv_optimo_max_kpa %}text-amber-300{% else %}text-emerald-300{% endif %}">
+                <span id="ht-dpv-val">{{ telemetry.vpd_kpa }}</span> <span class="text-xs font-normal text-teal-200">kPa</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-teal-100/75 mt-1.5 pt-1.5 border-t border-teal-500/20 font-mono">
+                <span>Presión:</span>
+                <span id="ht-pressure-val" class="text-white">{{ telemetry.barometric_pressure_hpa if telemetry.barometric_pressure_hpa else '1013.25' }} hPa</span>
+              </div>
+            </div>
+            <span class="text-[10px] text-teal-200/80 mt-1 block">Meta: <span id="ht-dpv-range" class="text-white font-medium">{{ home_tower_data.profile.dpv_optimo_min_kpa }} - {{ home_tower_data.profile.dpv_optimo_max_kpa }}</span> kPa</span>
+          </div>
+
+          <!-- Estado Bomba 5V -->
+          <div class="panel rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-sky-100/80 mb-2">
+              <span class="font-medium">Bomba 5V</span>
+              <span class="text-[10px] font-mono text-emerald-300">GPIO 26</span>
+            </div>
+            <div id="ht-pump-val" class="text-xl font-bold font-mono tracking-tight {% if telemetry.pump_active %}text-emerald-300{% else %}text-sky-200/60{% endif %}">
+              {{ "ENCENDIDA" if telemetry.pump_active else "APAGADA" }}
+            </div>
+            <span class="text-[10px] text-sky-200/70 mt-2 block">Relé 5V optoacoplado</span>
+          </div>
+
+          <!-- Clima Exterior & Meta Nutritiva -->
+          <div class="panel rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between text-xs text-sky-100/80 mb-2">
+              <span class="font-medium">Clima Exterior</span>
+              <span class="text-[10px] font-mono text-sky-300">DHT11</span>
+            </div>
+            <div>
+              <div class="text-lg font-bold font-mono tracking-tight text-white flex items-baseline gap-1">
+                <span id="ht-ext-temp-val">--</span><span class="text-xs font-normal text-sky-300">°C</span>
+                <span class="text-sky-500/50">/</span>
+                <span id="ht-ext-hum-val">--</span><span class="text-xs font-normal text-sky-300">%</span>
+              </div>
+              <div class="mt-2 pt-1.5 border-t border-cyan-900/40 text-[10px] font-mono text-sky-200/80">
+                <span>Meta pH / EC:</span>
+                <span id="ht-ph-ec-meta" class="block text-emerald-300 font-semibold mt-0.5">{{ home_tower_data.profile.ph_rango }} | {{ home_tower_data.profile.ec_rango }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRÁFICA DE ÁREA SUAVE (TENDENCIA HISTÓRICA CELDA 01) -->
+        <div id="sec-chart" class="panel rounded-2xl p-5 print-hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-cyan-900/40 mb-4">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Tendencia Microclimática en Tiempo Real (Celda 01)</h3>
+              <p class="text-xs text-sky-200/70">Evolución de Humedad Relativa (azul agua) y Temperatura Interior (verde hoja)</p>
+            </div>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/20">Actualización en vivo</span>
+          </div>
+          <div class="h-56 w-full">
+            <canvas id="htRealtimeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- DOS COLUMNAS: CONTROL BOMBA & CICLOS (IZQ) vs COMPARATIVA, INFORMES IA & CHAT (DER) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- COLUMNA IZQUIERDA (5 Cols) -->
+          <div id="sec-controls" class="lg:col-span-5 space-y-6 print-hidden">
 
         <!-- Control Real de Bomba de Agua 5V -->
         <div class="panel rounded-xl p-5">
@@ -754,7 +855,7 @@
       </div>
 
       <!-- COLUMNA DERECHA (7 Cols): COMPARATIVA CELDA 01 + INFORMES IA + CHAT -->
-      <div class="lg:col-span-7 space-y-6">
+      <div id="sec-ai-reports" class="lg:col-span-7 space-y-6">
 
         <!-- Tarjeta Comparativa: Parámetros Óptimos de la Celda 01 vs. Lectura Actual -->
         <div class="panel rounded-xl p-5 print-hidden">
@@ -939,10 +1040,10 @@
           </div>
         </div>
 
+        </div>
       </div>
-
     </div>
-
+    </div>
   </main>
 
   <!-- ========================================================================= -->
@@ -1459,12 +1560,86 @@
       }
     }
 
+    let htChartInstance = null;
+    function renderHomeTowerChart(historyRows) {
+      if (typeof Chart === 'undefined') return;
+      const canvas = document.getElementById('htRealtimeChart');
+      if (!canvas) return;
+      const ordered = [...(historyRows || [])].reverse();
+      const labels = ordered.map(r => (r.fecha_hora ? String(r.fecha_hora).slice(-8) : '--'));
+      const temps = ordered.map(r => Number(r.temp_ambiente));
+      const hums = ordered.map(r => Number(r.humedad_ambiente));
+
+      const ctx = canvas.getContext('2d');
+      if (!htChartInstance) {
+        const gradWater = ctx.createLinearGradient(0, 0, 0, 220);
+        gradWater.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        gradWater.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+        const gradPlant = ctx.createLinearGradient(0, 0, 0, 220);
+        gradPlant.addColorStop(0, 'rgba(16, 185, 129, 0.30)');
+        gradPlant.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+        htChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Humedad (%)',
+                data: hums,
+                borderColor: '#38bdf8',
+                backgroundColor: gradWater,
+                borderWidth: 2.5,
+                tension: 0.42,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: '#38bdf8'
+              },
+              {
+                label: 'Temperatura (°C)',
+                data: temps,
+                borderColor: '#10b981',
+                backgroundColor: gradPlant,
+                borderWidth: 2.5,
+                tension: 0.42,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: '#10b981'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: '#bae6fd', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#7dd3fc', font: { size: 10 } }, grid: { color: 'rgba(14, 116, 144, 0.16)' } },
+              y: { ticks: { color: '#7dd3fc', font: { size: 10 } }, grid: { color: 'rgba(14, 116, 144, 0.16)' } }
+            }
+          }
+        });
+      } else {
+        htChartInstance.data.labels = labels;
+        htChartInstance.data.datasets[0].data = hums;
+        htChartInstance.data.datasets[1].data = temps;
+        htChartInstance.update('none');
+      }
+    }
+
     async function refreshHomeTowerStatus() {
       try {
-        const [statusRes, safetyRes] = await Promise.all([
+        const [statusRes, safetyRes, histRes] = await Promise.all([
           fetch('/api/v1/services/home-tower/status'),
-          fetch('/api/v1/services/home-tower/safety-check')
+          fetch('/api/v1/services/home-tower/safety-check'),
+          fetch('/api/v1/services/home-tower/history?limit=12')
         ]);
+
+        if (histRes.ok) {
+          const hData = await histRes.json();
+          renderHomeTowerChart(hData.history || []);
+        }
 
         if (statusRes.ok) {
           const sData = await statusRes.json();
@@ -1477,6 +1652,8 @@
           if (prof.especie) {
             const cropEl = document.getElementById('ht-active-crop');
             if (cropEl) cropEl.innerText = prof.especie;
+            const sideCrop = document.getElementById('sidebar-crop-name');
+            if (sideCrop) sideCrop.innerText = prof.especie;
             const cmpBadge = document.getElementById('cmp-crop-badge');
             if (cmpBadge) cmpBadge.innerText = prof.especie;
             const trEl = document.getElementById('ht-temp-range');
@@ -1552,21 +1729,28 @@
             if (evTxt && cTimer.last_event) evTxt.innerText = cTimer.last_event;
           }
 
-          // Nivel de Solución
+          // Nivel de Solución + Anillo SVG
           const lvl = (tel.reservoir_level_pct !== undefined && tel.reservoir_level_pct !== null)
             ? Number(tel.reservoir_level_pct)
             : null;
           const lvlEl = document.getElementById('ht-level-val');
           const lvlBar = document.getElementById('ht-level-bar');
+          const ringEl = document.getElementById('ht-water-ring');
           if (lvl !== null && lvlEl && lvlBar) {
+            const clamped = Math.min(100, Math.max(0, lvl));
             lvlEl.innerText = `${lvl.toFixed(1)}%`;
-            lvlBar.style.width = `${Math.min(100, Math.max(0, lvl))}%`;
+            lvlBar.style.width = `${clamped}%`;
+            if (ringEl) {
+              const circ = 113.1;
+              ringEl.setAttribute('stroke-dashoffset', (circ - (circ * clamped / 100.0)).toFixed(2));
+              ringEl.setAttribute('stroke', lvl < 20 ? '#f87171' : '#38bdf8');
+            }
             if (lvl < 20) {
-              lvlEl.className = "text-2xl font-semibold font-mono tracking-tight text-red-400";
-              lvlBar.className = "h-full rounded-full transition-all duration-300 bg-red-500";
+              lvlEl.className = "text-xl font-bold font-mono tracking-tight text-red-300";
+              lvlBar.className = "h-full rounded-full transition-all duration-300 bg-red-400";
             } else {
-              lvlEl.className = "text-2xl font-semibold font-mono tracking-tight text-zinc-100";
-              lvlBar.className = "h-full rounded-full transition-all duration-300 bg-emerald-500";
+              lvlEl.className = "text-xl font-bold font-mono tracking-tight text-sky-50";
+              lvlBar.className = "h-full rounded-full transition-all duration-300 bg-sky-400";
             }
           }
 

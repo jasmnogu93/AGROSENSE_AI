@@ -2,12 +2,17 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="gris">#605F5F</color>
-    <color name="Verde">#4CAF50</color>
-    <color name="Amarillo">#FFC107</color>
-    <color name="Rojo">#F30606</color>
-    <color name="tempNaranja">#FF5722</color>
-    <color name="humedadCeleste">#03A9F4</color>
-    <color name="fondoApp">#F5F7FA</color>
-    <color name="textoOscuro">#1E293B</color>
+    <color name="gris">#94B8C9</color>
+    <color name="Verde">#10B981</color>
+    <color name="Amarillo">#F59E0B</color>
+    <color name="Rojo">#EF4444</color>
+    <color name="tempNaranja">#34D399</color>
+    <color name="humedadCeleste">#38BDF8</color>
+    <color name="fondoApp">#05141C</color>
+    <color name="textoOscuro">#F0F9FF</color>
+    <color name="waterBlue">#0EA5E9</color>
+    <color name="plantGreen">#10B981</color>
+    <color name="tealAccent">#14B8A6</color>
+    <color name="cardBg">#0B222E</color>
+    <color name="cardBorder">#1B4457</color>
 </resources>

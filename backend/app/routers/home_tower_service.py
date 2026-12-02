@@ -772,6 +772,17 @@ def _build_live_comparison(state: Dict[str, Any], params: Dict[str, Any]) -> Dic
     return {"status": status, "findings": findings}
 
 
+@router.get("/history")
+async def get_home_tower_history(limit: int = 12):
+    """Retorna lecturas históricas recientes de la Celda 01 para gráfica de tendencia."""
+    records = db.get_telemetry_history(limit=limit, module_id=MODULE_ID)
+    return {
+        "modulo": MODULE_ID,
+        "total_records": len(records),
+        "history": records,
+    }
+
+
 @router.get("/crops")
 async def list_supported_crops():
     """Retorna catálogo de cultivos cerrados y el perfil activo actual."""

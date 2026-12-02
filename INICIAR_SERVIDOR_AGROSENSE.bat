@@ -8,12 +8,14 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
+for /f "delims=" %%i in ('".venv\Scripts\python.exe" -c "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(('8.8.8.8',80)); print(s.getsockname()[0]); s.close()" 2^>nul') do set LOCAL_IP=%%i
+if "%LOCAL_IP%"=="" set LOCAL_IP=localhost
+
 echo ============================================================================
-echo   AGROSENSE AI — INICIANDO SERVIDOR (FastAPI + Supabase Cloud + MQTT)
+echo   AGROSENSE AI - SERVIDOR HIDROPONICO MODULAR (FastAPI + MQTT + IA)
 echo ============================================================================
-echo   Dashboard Web (Local) : http://localhost:8000
-echo   API Swagger Docs      : http://localhost:8000/docs
-echo   Estado Orquideas JSON : http://localhost:8000/api/v1/services/field/status
+echo   Dashboard Web (PC)        : http://localhost:8000
+echo   Servidor IA para Android  : http://%LOCAL_IP%:8000
 echo ============================================================================
 echo   Para detener el servidor presiona CTRL + C (o cierra esta ventana).
 echo.

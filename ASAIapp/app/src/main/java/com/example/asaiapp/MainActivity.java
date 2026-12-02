@@ -4,14 +4,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,12 +36,32 @@ import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
-    private TextView txtTemperature, txtHumidity, txtExteriorEnv, txtWaterLevel, txtVpd, txtMqttStatus, txtActuatorStatus;
+    private static final String PREFS_NAME = "ASAI_PREFS";
+    private static final String KEY_SERVER_URL = "server_url";
+    private static final String DEFAULT_SERVER_URL = "http://192.168.43.1:8000";
+
+    private TextView txtTemperature, txtHumidity, txtExteriorEnv, txtWaterLevel, txtVpd;
+    private TextView txtMqttStatus, txtActuatorStatus, txtActiveCrop, txtAiReportResult, txtChatAnswer;
     private ProgressBar progressWaterLevel;
     private Button btnPumpOn, btnPumpOff, btnVentOpen, btnVentClose, btnDoseNutrients;
+    private Button btnGenerateReport, btnApplyCrop, btnSendChat, btnSaveServerUrl;
+    private Spinner spinnerCrop;
+    private EditText edtCustomCrop, edtChatQuestion, edtServerUrl;
     private MqttAsyncClient mqttClient;
 
     private float currentWaterLevel = 100.0f;
@@ -46,8 +70,10 @@ public class MainActivity extends AppCompatActivity {
     private String currentVpd = "--";
     private String currentPressure = "--";
     private String currentPumpState = "OFF";
-    private String currentServoAngle = "0°";
+    private String lastReportParamsJson = null;
+
     private final Handler reconnectHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService httpExecutor = Executors.newSingleThreadExecutor();
     private boolean isDestroyedFlag = false;
 
     @Override
@@ -68,6 +94,9 @@ public class MainActivity extends AppCompatActivity {
         txtVpd = findViewById(R.id.txtVpd);
         txtMqttStatus = findViewById(R.id.txtMqttStatus);
         txtActuatorStatus = findViewById(R.id.txtActuatorStatus);
+        txtActiveCrop = findViewById(R.id.txtActiveCrop);
+        txtAiReportResult = findViewById(R.id.txtAiReportResult);
+        txtChatAnswer = findViewById(R.id.txtChatAnswer);
         progressWaterLevel = findViewById(R.id.progressWaterLevel);
 
         btnPumpOn = findViewById(R.id.btnPumpOn);
@@ -76,8 +105,22 @@ public class MainActivity extends AppCompatActivity {
         btnVentClose = findViewById(R.id.btnVentClose);
         btnDoseNutrients = findViewById(R.id.btnDoseNutrients);
 
+        btnGenerateReport = findViewById(R.id.btnGenerateReport);
+        btnApplyCrop = findViewById(R.id.btnApplyCrop);
+        btnSendChat = findViewById(R.id.btnSendChat);
+        btnSaveServerUrl = findViewById(R.id.btnSaveServerUrl);
+
+        spinnerCrop = findViewById(R.id.spinnerCrop);
+        edtCustomCrop = findViewById(R.id.edtCustomCrop);
+        edtChatQuestion = findViewById(R.id.edtChatQuestion);
+        edtServerUrl = findViewById(R.id.edtServerUrl);
+
+        setupCropSpinner();
+        setupServerConfig();
         setupControlButtons();
+        setupAiControls();
         connectToMqtt();
+        fetchActiveProfileFromServer();
 
         LocalBroadcastManager.getInstance(this).registerReceiver(
                 mqttReceiver,
@@ -85,58 +128,274 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
+    private void setupCropSpinner() {
+        String[] crops = new String[]{
+                "Frutilla Hidropónica (Fragaria x ananassa)",
+                "Lechuga Hidropónica",
+                "Albahaca",
+                "Menta",
+                "Espinaca",
+                "Tomate Cherry",
+                "Cilantro",
+                "Orquídea Phalaenopsis"
+        };
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                crops
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCrop.setAdapter(adapter);
+    }
+
+    private void setupServerConfig() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String saved = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL);
+        edtServerUrl.setText(saved);
+
+        btnSaveServerUrl.setOnClickListener(v -> {
+            String url = cleanServerUrl(edtServerUrl.getText().toString());
+            edtServerUrl.setText(url);
+            prefs.edit().putString(KEY_SERVER_URL, url).apply();
+            Toast.makeText(MainActivity.this, "Servidor guardado: " + url, Toast.LENGTH_SHORT).show();
+            fetchActiveProfileFromServer();
+        });
+    }
+
+    private String getServerUrl() {
+        String raw = edtServerUrl != null ? edtServerUrl.getText().toString() : "";
+        if (raw.trim().isEmpty()) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            return cleanServerUrl(prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL));
+        }
+        return cleanServerUrl(raw);
+    }
+
+    private String cleanServerUrl(String raw) {
+        String s = raw.trim();
+        while (s.endsWith("/")) {
+            s = s.substring(0, s.length() - 1);
+        }
+        if (!s.startsWith("http://") && !s.startsWith("https://")) {
+            s = "http://" + s;
+        }
+        return s;
+    }
+
     // -- Aqui los botones de Android validan nivel (>= 20%) y PUBLICAN ordenes hacia el ESP32 --
     private void setupControlButtons() {
-        btnPumpOn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (currentWaterLevel < 20.0f) {
-                    Toast.makeText(
-                            MainActivity.this,
-                            "Bloqueado: Nivel de estanque bajo 20% (Anti-Cavitación)",
-                            Toast.LENGTH_LONG
-                    ).show();
-                    return;
+        btnPumpOn.setOnClickListener(v -> {
+            if (currentWaterLevel < 20.0f) {
+                Toast.makeText(
+                        MainActivity.this,
+                        "Bloqueado: Nivel de estanque bajo 20% (Anti-Cavitación)",
+                        Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
+            publishCommand("ASAI/Bomba/cmd", "ON", "Orden enviada: Encender Bomba");
+            currentPumpState = "ON";
+            updateActuatorLabel();
+        });
+
+        btnPumpOff.setOnClickListener(v -> {
+            publishCommand("ASAI/Bomba/cmd", "OFF", "Orden enviada: Apagar Bomba");
+            currentPumpState = "OFF";
+            updateActuatorLabel();
+        });
+    }
+
+    private void setupAiControls() {
+        btnGenerateReport.setOnClickListener(v -> generateCropReport());
+        btnApplyCrop.setOnClickListener(v -> applyCropProfile());
+        btnSendChat.setOnClickListener(v -> sendChatQuestion());
+    }
+
+    private void fetchActiveProfileFromServer() {
+        final String baseUrl = getServerUrl();
+        httpExecutor.execute(() -> {
+            try {
+                String body = doHttpRequest("GET", baseUrl + "/api/v1/services/home-tower/status", null);
+                JSONObject json = new JSONObject(body);
+                JSONObject towerInfo = json.optJSONObject("tower_info");
+                if (towerInfo != null) {
+                    String crop = towerInfo.optString("crop", "");
+                    if (!crop.isEmpty()) {
+                        runOnUiThread(() -> txtActiveCrop.setText("Cultivo Activo: " + crop));
+                    }
                 }
-                publishCommand("ASAI/Bomba/cmd", "ON", "Orden enviada: Encender Bomba");
-                currentPumpState = "ON";
-                updateActuatorLabel();
+            } catch (Exception ignored) {
+                // Silencioso si el servidor PC aún no está conectado por Wi-Fi
             }
         });
+    }
 
-        btnPumpOff.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                publishCommand("ASAI/Bomba/cmd", "OFF", "Orden enviada: Apagar Bomba");
-                currentPumpState = "OFF";
-                updateActuatorLabel();
-            }
-        });
+    private void generateCropReport() {
+        String custom = edtCustomCrop.getText().toString().trim();
+        String cropName = custom.isEmpty() ? String.valueOf(spinnerCrop.getSelectedItem()) : custom;
+        final String baseUrl = getServerUrl();
 
-        btnVentOpen.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                publishCommand("ASAI/Servo/cmd", "90", "Ventilación abierta a 90°");
-                currentServoAngle = "90°";
-                updateActuatorLabel();
-            }
-        });
+        btnGenerateReport.setEnabled(false);
+        btnGenerateReport.setText("Consultando IA...");
+        txtAiReportResult.setVisibility(View.VISIBLE);
+        txtAiReportResult.setText("Generando informe agronómico para " + cropName + "...");
+        btnApplyCrop.setVisibility(View.GONE);
 
-        btnVentClose.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                publishCommand("ASAI/Servo/cmd", "0", "Ventilación cerrada a 0°");
-                currentServoAngle = "0°";
-                updateActuatorLabel();
-            }
-        });
+        httpExecutor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("crop_name", cropName);
+                String resp = doHttpRequest("POST", baseUrl + "/api/v1/services/home-tower/ai-report", payload.toString());
+                JSONObject data = new JSONObject(resp);
 
-        btnDoseNutrients.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                publishCommand("ASAI/Nutrientes/cmd", "100", "Dosificando +100 pasos de nutrientes");
+                JSONObject rec = data.getJSONObject("recommended_params");
+                lastReportParamsJson = rec.toString();
+
+                StringBuilder sb = new StringBuilder();
+                sb.append("Informe: ").append(data.optString("crop_name", cropName)).append("\n");
+                sb.append("Fuente: ").append(data.optString("source_label", "IA"));
+                JSONObject tok = data.optJSONObject("token_usage");
+                if (tok != null) {
+                    sb.append(" (").append(tok.optInt("total_tokens")).append(" tokens)");
+                }
+                sb.append("\n\n").append(data.optString("summary", "")).append("\n\n");
+                sb.append("Óptimos Celda 01:\n");
+                sb.append("• Temp: ").append(rec.optDouble("temp_min")).append(" - ").append(rec.optDouble("temp_max")).append(" °C\n");
+                sb.append("• Humedad: ").append(rec.optDouble("humidity_min")).append(" - ").append(rec.optDouble("humidity_max")).append(" %\n");
+                sb.append("• DPV: ").append(rec.optDouble("dpv_min")).append(" - ").append(rec.optDouble("dpv_max")).append(" kPa\n");
+                sb.append("• pH / EC: ").append(rec.optString("ph_range")).append(" | ").append(rec.optString("ec_range")).append("\n\n");
+
+                JSONObject comp = data.optJSONObject("live_comparison");
+                if (comp != null) {
+                    sb.append("Estado Actual [").append(comp.optString("status", "")).append("]:\n");
+                    JSONArray findings = comp.optJSONArray("findings");
+                    if (findings != null) {
+                        for (int i = 0; i < findings.length(); i++) {
+                            sb.append("• ").append(findings.getString(i)).append("\n");
+                        }
+                    }
+                }
+
+                final String formatted = sb.toString().trim();
+                runOnUiThread(() -> {
+                    txtAiReportResult.setText(formatted);
+                    btnApplyCrop.setVisibility(View.VISIBLE);
+                    btnGenerateReport.setEnabled(true);
+                    btnGenerateReport.setText("Generar Informe IA");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    txtAiReportResult.setText("No se pudo conectar al servidor (" + baseUrl + "). Verifica que estén en el mismo Wi-Fi.\nDetalle: " + e.getMessage());
+                    btnGenerateReport.setEnabled(true);
+                    btnGenerateReport.setText("Generar Informe IA");
+                });
             }
         });
+    }
+
+    private void applyCropProfile() {
+        if (lastReportParamsJson == null) return;
+        final String baseUrl = getServerUrl();
+        btnApplyCrop.setEnabled(false);
+        btnApplyCrop.setText("Aplicando...");
+
+        httpExecutor.execute(() -> {
+            try {
+                String resp = doHttpRequest("POST", baseUrl + "/api/v1/services/home-tower/profile", lastReportParamsJson);
+                JSONObject data = new JSONObject(resp);
+                JSONObject prof = data.optJSONObject("profile");
+                String especie = prof != null ? prof.optString("especie", "") : "";
+                String msg = data.optString("message", "Parámetros aplicados a la Celda 01.");
+                runOnUiThread(() -> {
+                    if (!especie.isEmpty()) {
+                        txtActiveCrop.setText("Cultivo Activo: " + especie);
+                    }
+                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+                    btnApplyCrop.setEnabled(true);
+                    btnApplyCrop.setText("Aplicar Parámetros a la Celda 01");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "Error aplicando parámetros: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    btnApplyCrop.setEnabled(true);
+                    btnApplyCrop.setText("Aplicar Parámetros a la Celda 01");
+                });
+            }
+        });
+    }
+
+    private void sendChatQuestion() {
+        String q = edtChatQuestion.getText().toString().trim();
+        if (q.isEmpty()) return;
+        final String baseUrl = getServerUrl();
+
+        btnSendChat.setEnabled(false);
+        btnSendChat.setText("Consultando...");
+        txtChatAnswer.setVisibility(View.VISIBLE);
+        txtChatAnswer.setText("Analizando sensores de la Celda 01...");
+
+        httpExecutor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("question", q);
+                payload.put("session_id", "android_user");
+                String resp = doHttpRequest("POST", baseUrl + "/api/v1/chat/farm", payload.toString());
+                JSONObject data = new JSONObject(resp);
+
+                String model = data.optString("model_used", "ASAI Bot");
+                JSONObject tok = data.optJSONObject("token_usage");
+                String tokTxt = tok != null
+                        ? " • " + tok.optInt("total_tokens") + " tokens (in: " + tok.optInt("prompt_tokens") + " / out: " + tok.optInt("completion_tokens") + ")"
+                        : " • modo local";
+                String answer = data.optString("answer", "");
+
+                final String output = model + tokTxt + "\n\n" + answer;
+                runOnUiThread(() -> {
+                    txtChatAnswer.setText(output);
+                    btnSendChat.setEnabled(true);
+                    btnSendChat.setText("Consultar Asistente IA");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    txtChatAnswer.setText("Error conectando con " + baseUrl + ". Revisa la IP del servidor PC.\nDetalle: " + e.getMessage());
+                    btnSendChat.setEnabled(true);
+                    btnSendChat.setText("Consultar Asistente IA");
+                });
+            }
+        });
+    }
+
+    private String doHttpRequest(String method, String urlStr, String jsonBody) throws Exception {
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod(method);
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(20000);
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+        if (jsonBody != null) {
+            conn.setDoOutput(true);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+
+        int code = conn.getResponseCode();
+        InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        if (is != null) {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+        }
+        conn.disconnect();
+        if (code < 200 || code >= 300) {
+            throw new Exception("HTTP " + code + " " + sb);
+        }
+        return sb.toString();
     }
 
     // -- Aqui la app Android PUBLICA un mensaje MQTT al broker en el topico /cmd hacia el ESP32 --
@@ -181,35 +440,24 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void connectComplete(boolean reconnect, String serverURI) {
                     Log.d("MQTT", "Conectado (reconnect=" + reconnect + ") a " + serverURI);
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            txtMqttStatus.setText("MQTT: Conectado a broker.emqx.io");
-                            txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Verde));
-                        }
+                    runOnUiThread(() -> {
+                        txtMqttStatus.setText("MQTT: En línea (broker.emqx.io)");
+                        txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Verde));
                     });
-                    // -- Aqui al conectar o reconectar, Android vuelve a llamar subscribeToTopics() --
                     subscribeToTopics();
                 }
 
                 @Override
                 public void connectionLost(Throwable cause) {
-                    String reason = cause != null ? cause.getMessage() : "desconocida";
-                    Log.d("MQTT", "Conexión perdida: " + reason + " (auto-reconexión activa)");
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            txtMqttStatus.setText("MQTT: Reconectando...");
-                            txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Amarillo));
-                        }
+                    runOnUiThread(() -> {
+                        txtMqttStatus.setText("MQTT: Reconectando...");
+                        txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Amarillo));
                     });
                 }
 
-                // -- Aqui Android RECIBE cada dato enviado del ESP32 y lo pasa a la pantalla con LocalBroadcastManager --
                 @Override
                 public void messageArrived(String topic, MqttMessage message) {
                     String payload = message.toString();
-                    Log.d("MQTT", "Mensaje recibido en el tópico: " + topic + ", Mensaje: " + payload);
                     Intent intent = new Intent("mqtt_data");
                     if (topic.equals("ASAI/Temperatura") || topic.equals("ESP8266/Temperatura")) {
                         intent.putExtra("temperature", payload);
@@ -227,8 +475,6 @@ public class MainActivity extends AppCompatActivity {
                         intent.putExtra("pressure", payload);
                     } else if (topic.equals("ASAI/Bomba")) {
                         intent.putExtra("pump", payload);
-                    } else if (topic.equals("ASAI/Servo")) {
-                        intent.putExtra("servo", payload);
                     } else if (topic.equals("ASAI/Alerta")) {
                         intent.putExtra("alert", payload);
                     }
@@ -237,42 +483,27 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void deliveryComplete(IMqttDeliveryToken token) {
-                    // Entrega completada
                 }
             });
 
             mqttClient.connect(options, null, new IMqttActionListener() {
                 @Override
                 public void onSuccess(IMqttToken asyncActionToken) {
-                    Log.d("MQTT", "Conexión exitosa al broker");
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            txtMqttStatus.setText("MQTT: Conectado a broker.emqx.io");
-                            txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Verde));
-                        }
+                    runOnUiThread(() -> {
+                        txtMqttStatus.setText("MQTT: En línea (broker.emqx.io)");
+                        txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Verde));
                     });
                     subscribeToTopics();
                 }
 
                 @Override
                 public void onFailure(IMqttToken asyncActionToken, Throwable exception) {
-                    String errorMsg = exception != null ? exception.getMessage() : "sin detalle";
-                    Log.e("MQTT", "Error al conectar: " + errorMsg + " — reintentando en 3s");
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            txtMqttStatus.setText("MQTT: Reintentando conexión...");
-                            txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Rojo));
-                        }
+                    runOnUiThread(() -> {
+                        txtMqttStatus.setText("MQTT: Reintentando conexión...");
+                        txtMqttStatus.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.Rojo));
                     });
                     if (!isDestroyedFlag) {
-                        reconnectHandler.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                connectToMqtt();
-                            }
-                        }, 3000);
+                        reconnectHandler.postDelayed(() -> connectToMqtt(), 3000);
                     }
                 }
             });
@@ -281,7 +512,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // -- Aqui se crean las suscripciones y el cliente Android se SUSCRIBE para escuchar los datos enviados del ESP32 --
     private void subscribeToTopics() {
         String[] topics = new String[]{
                 "ASAI/Temperatura",
@@ -292,7 +522,6 @@ public class MainActivity extends AppCompatActivity {
                 "ASAI/DPV",
                 "ASAI/Presion",
                 "ASAI/Bomba",
-                "ASAI/Servo",
                 "ASAI/Alerta",
                 "ESP8266/Temperatura",
                 "ESP8266/Humedad"
@@ -301,14 +530,11 @@ public class MainActivity extends AppCompatActivity {
             for (String topic : topics) {
                 mqttClient.subscribe(topic, 0);
             }
-            Log.d("MQTT", "Suscrito a tópicos de Mini Torre.");
         } catch (MqttException e) {
             Log.e("MQTT", "Error al suscribirse: " + e.getMessage());
         }
     }
 
-    // -- Aqui la pantalla principal de Android recibe el broadcast interno y actualiza las tarjetas en vivo --
-    // Receptor de difusión para recibir datos de MQTT
     private final BroadcastReceiver mqttReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -320,7 +546,6 @@ public class MainActivity extends AppCompatActivity {
             String vpd = intent.getStringExtra("vpd");
             String pressure = intent.getStringExtra("pressure");
             String pump = intent.getStringExtra("pump");
-            String servo = intent.getStringExtra("servo");
             String alert = intent.getStringExtra("alert");
 
             if (temperature != null) {
@@ -352,10 +577,6 @@ public class MainActivity extends AppCompatActivity {
                 currentPumpState = pump;
                 updateActuatorLabel();
             }
-            if (servo != null) {
-                currentServoAngle = servo.endsWith("°") ? servo : servo + "°";
-                updateActuatorLabel();
-            }
             if ("ESTANQUE_BAJO".equals(alert)) {
                 Toast.makeText(
                         MainActivity.this,
@@ -373,18 +594,18 @@ public class MainActivity extends AppCompatActivity {
             int clampedProgress = Math.max(0, Math.min(100, Math.round(levelVal)));
             progressWaterLevel.setProgress(clampedProgress);
 
-            int colorRes = levelVal < 20.0f ? R.color.Rojo : R.color.Verde;
+            int colorRes = levelVal < 20.0f ? R.color.Rojo : R.color.humedadCeleste;
             int resolvedColor = ContextCompat.getColor(MainActivity.this, colorRes);
             txtWaterLevel.setTextColor(resolvedColor);
             progressWaterLevel.setProgressTintList(ColorStateList.valueOf(resolvedColor));
 
             if (levelVal < 20.0f) {
-                txtWaterLevel.setText("Nivel Estanque:\n" + levelStr + " % (¡BAJO!)");
+                txtWaterLevel.setText("Nivel Estanque: " + levelStr + " % (¡BAJO!)");
             } else {
-                txtWaterLevel.setText("Nivel Estanque:\n" + levelStr + " %");
+                txtWaterLevel.setText("Nivel Estanque: " + levelStr + " %");
             }
         } catch (NumberFormatException e) {
-            txtWaterLevel.setText("Nivel Estanque:\n" + levelStr + " %");
+            txtWaterLevel.setText("Nivel Estanque: " + levelStr + " %");
         }
     }
 
@@ -396,6 +617,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         isDestroyedFlag = true;
         reconnectHandler.removeCallbacksAndMessages(null);
+        httpExecutor.shutdownNow();
         super.onDestroy();
         LocalBroadcastManager.getInstance(this).unregisterReceiver(mqttReceiver);
         try {
