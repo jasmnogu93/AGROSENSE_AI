@@ -45,6 +45,12 @@
     ::-webkit-scrollbar-track { background: #09090b; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    @media print {
+      body { background: #ffffff !important; color: #111827 !important; padding: 12px !important; }
+      header, nav, footer, .print-hidden, #ht-feedback, #tab-field, #tab-vertical-farm { display: none !important; }
+      #ai-report-card { display: block !important; background: #ffffff !important; color: #111827 !important; border: 1px solid #d1d5db !important; }
+      #ai-report-card * { color: #111827 !important; background: transparent !important; border-color: #d1d5db !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen p-4 md:p-8 flex flex-col justify-between">
@@ -80,26 +86,26 @@
     </div>
   </header>
 
-  <!-- SELECTOR DE SERVICIOS (BARRA DE NAVEGACIÓN SOA) -->
-  <nav class="max-w-7xl w-full mx-auto mb-6">
+  <!-- SELECTOR DE SERVICIOS (OCULTO EN MODO FERIA ENFOCADO) -->
+  <nav class="hidden max-w-7xl w-full mx-auto mb-6">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
       <div class="flex items-center gap-2">
         <span class="text-xs font-mono text-zinc-500 uppercase tracking-wider mr-1">Servicio:</span>
         
         <!-- Pestaña 1: Invernadero & Orquídeas (Integración II) -->
         <button onclick="switchServiceTab('tab-field')" id="btn-tab-field"
-                class="service-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-2 bg-zinc-200 text-zinc-950 font-semibold border-zinc-200 shadow-sm">
+                class="service-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-2 bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200">
           <span>🌿</span>
           <span>Invernadero & Orquídeas</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-300 text-zinc-900 border border-zinc-400">Integración II</span>
+          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">Integración II</span>
         </button>
 
         <!-- Pestaña 2: Mini Torre Domiciliaria (Feria de Innovación) -->
         <button onclick="switchServiceTab('tab-home-tower')" id="btn-tab-home-tower"
-                class="service-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-2 bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200">
+                class="service-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-2 bg-zinc-200 text-zinc-950 font-semibold border-zinc-200 shadow-sm">
           <span>🏠</span>
           <span>Mini Torre Domiciliaria</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">Feria Innovación</span>
+          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-300 text-zinc-900 border border-zinc-400">Feria Innovación</span>
         </button>
 
         <!-- Pestaña 3: Invernadero Industrial (Visión Comercial) -->
@@ -118,10 +124,9 @@
   </nav>
 
   <!-- ========================================================================= -->
-  <!-- VISTA 1: AGROFIELD SERVICE (INVERNADERO & ORQUÍDEAS — INTEGRACIÓN II)    -->
-  <!-- Cumplimiento estricto: RF1, RF2, RF3, RF4, RF5, RF6, RF7                  -->
+  <!-- VISTA 1: AGROFIELD SERVICE (OCULTA EN MODO FERIA)                         -->
   <!-- ========================================================================= -->
-  <main id="tab-field" class="service-content max-w-7xl w-full mx-auto space-y-6 flex-1">
+  <main id="tab-field" class="service-content hidden max-w-7xl w-full mx-auto space-y-6 flex-1">
     
     <!-- Banner de Contexto Académico -->
     <div class="panel rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-l-4 border-l-emerald-500">
@@ -518,28 +523,24 @@
   </main>
 
   <!-- ========================================================================= -->
-  <!-- VISTA 2: HOMETOWER SERVICE (MINI TORRE DOMICILIARIA — FERIA INNOVACIÓN)   -->
-  <!-- Hardware MVP: Bomba 5V, Servo SG90, Motor PaP 28BYJ-48, Cavitación        -->
+  <!-- VISTA PRINCIPAL FERIA: MINI TORRE HIDROPÓNICA DOMICILIARIA                -->
   <!-- ========================================================================= -->
-  <main id="tab-home-tower" class="service-content hidden max-w-7xl w-full mx-auto space-y-6 flex-1">
+  <main id="tab-home-tower" class="service-content max-w-7xl w-full mx-auto space-y-6 flex-1">
     
-    <!-- Banner de Innovación -->
-    <div class="panel rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-l-4 border-l-indigo-500">
+    <!-- Banner Principal -->
+    <div class="panel rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-l-4 border-l-emerald-500 print-hidden">
       <div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            PROYECTO FERIA DE INNOVACIÓN & ANDROID
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            FERIA DE INNOVACIÓN • ESP32 + MQTT + IA
           </span>
-          <h2 class="text-sm font-semibold text-zinc-100">Mini Torre Hidropónica Urbana Domiciliaria</h2>
+          <h2 class="text-sm font-semibold text-zinc-100">Mini Torre Hidropónica Domiciliaria</h2>
         </div>
         <p class="text-xs text-zinc-400 mt-1">
-          Cultivo automatizado de frutillas y hortalizas en balcones/hogares. Recirculación continua, protección anti-cavitación y actuadores físicos.
+          Cultivo Activo: <span id="ht-active-crop" class="text-emerald-400 font-semibold">{{ home_tower_data.profile.especie }}</span> • Monitoreo en vivo, protección anti-cavitación (&lt; 20%) e informes agronómicos con IA.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-[11px] font-mono px-2 py-1 rounded bg-zinc-900 text-zinc-300 border border-zinc-800">
-          Endpoint: <code class="text-indigo-400">/api/v1/services/home-tower</code>
-        </span>
         <span id="ht-mqtt-badge" class="text-[11px] font-mono px-2 py-1 rounded bg-zinc-900 text-zinc-400 border border-zinc-800 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
           <span>MQTT: Conectando...</span>
@@ -551,14 +552,14 @@
     </div>
 
     <!-- Feedback discreto para comandos y estados -->
-    <div id="ht-feedback" class="hidden text-xs font-mono p-3 rounded-lg border transition-all duration-300"></div>
+    <div id="ht-feedback" class="hidden text-xs font-mono p-3 rounded-lg border transition-all duration-300 print-hidden"></div>
 
-    <!-- GRID DE TELEMETRÍA CIBERFÍSICA -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+    <!-- GRID DE TELEMETRÍA REAL DE LA MAQUETA -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 print-hidden">
       <!-- Nivel de Estanque con Alerta Anti-Cavitación -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Nivel de Solución</span>
+          <span>Nivel de Agua</span>
           <span class="text-[10px] font-mono text-zinc-400">GPIO 34</span>
         </div>
         <div>
@@ -569,41 +570,41 @@
             <div id="ht-level-bar" class="h-full rounded-full transition-all duration-300 {% if telemetry.reservoir_level_percent < 20 %}bg-red-500{% else %}bg-emerald-500{% endif %}" style="width: {{ telemetry.reservoir_level_percent }}%"></div>
           </div>
         </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Protección cavitación: &lt; 20%</span>
+        <span class="text-[10px] text-zinc-400 mt-2 block">Bloqueo bomba: &lt; 20%</span>
       </div>
 
-      <!-- Temperatura Interior (BME/BMP280) -->
+      <!-- Temperatura Interior -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
           <span>Temp. Interior</span>
-          <span class="text-[10px] font-mono text-zinc-400">BME/BMP280</span>
+          <span class="text-[10px] font-mono text-zinc-400">Sensor Aire</span>
         </div>
         <div id="ht-temp-val" class="text-2xl font-semibold font-mono tracking-tight text-zinc-100">
           {{ telemetry.air_temperature }}°C
         </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Óptimo: 18° - 24°C</span>
+        <span class="text-[10px] text-zinc-400 mt-2 block">Óptimo: <span id="ht-temp-range" class="text-zinc-200">{{ home_tower_data.profile.temp_optima_min }}° - {{ home_tower_data.profile.temp_optima_max }}°C</span></span>
       </div>
 
-      <!-- Humedad Interior (BME/BMP280) -->
+      <!-- Humedad Interior -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
           <span>Hum. Interior</span>
-          <span class="text-[10px] font-mono text-zinc-400">BME/BMP280</span>
+          <span class="text-[10px] font-mono text-zinc-400">Humedad Rel.</span>
         </div>
         <div id="ht-hum-val" class="text-2xl font-semibold font-mono tracking-tight text-zinc-100">
           {{ telemetry.air_humidity }}%
         </div>
-        <span class="text-[10px] text-zinc-400 mt-2 block">Rango: 55% - 75%</span>
+        <span class="text-[10px] text-zinc-400 mt-2 block">Meta: <span id="ht-hum-range" class="text-zinc-200">{{ home_tower_data.profile.humedad_optima_min }}% - {{ home_tower_data.profile.humedad_optima_max }}%</span></span>
       </div>
 
       <!-- DPV Fisiológico y Presión Barométrica -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Déficit Presión Vapor</span>
-          <span class="text-[10px] font-mono text-zinc-400">DPV</span>
+          <span>DPV Ambiente</span>
+          <span class="text-[10px] font-mono text-zinc-400">Tetens</span>
         </div>
         <div>
-          <div class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.vpd_kpa and telemetry.vpd_kpa > 1.2 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+          <div class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.vpd_kpa and telemetry.vpd_kpa > home_tower_data.profile.dpv_optimo_max_kpa %}text-amber-400{% else %}text-emerald-400{% endif %}">
             <span id="ht-dpv-val">{{ telemetry.vpd_kpa }}</span> <span class="text-xs font-normal text-zinc-400">kPa</span>
           </div>
           <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-2 pt-2 border-t border-zinc-800/60 font-mono">
@@ -611,13 +612,13 @@
             <span id="ht-pressure-val" class="text-zinc-200">{{ telemetry.barometric_pressure_hpa if telemetry.barometric_pressure_hpa else '1013.25' }} hPa</span>
           </div>
         </div>
-        <span class="text-[10px] text-zinc-400 mt-1 block">Transpiración óptima</span>
+        <span class="text-[10px] text-zinc-400 mt-1 block">Meta: <span id="ht-dpv-range" class="text-zinc-200">{{ home_tower_data.profile.dpv_optimo_min_kpa }} - {{ home_tower_data.profile.dpv_optimo_max_kpa }}</span> kPa</span>
       </div>
 
       <!-- Estado Bomba 5V -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-          <span>Bomba Sumergible 5V</span>
+          <span>Bomba de Agua 5V</span>
           <span class="text-[10px] font-mono text-zinc-400">GPIO 26</span>
         </div>
         <div id="ht-pump-val" class="text-2xl font-semibold font-mono tracking-tight {% if telemetry.pump_active %}text-emerald-400{% else %}text-zinc-400{% endif %}">
@@ -626,7 +627,7 @@
         <span class="text-[10px] text-zinc-400 mt-2 block">Relé 5V optoacoplado</span>
       </div>
 
-      <!-- Clima Exterior (DHT11 - GPIO 4) & Actuadores Auxiliares -->
+      <!-- Clima Exterior & Meta Nutritiva -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
           <span>Clima Exterior</span>
@@ -638,47 +639,79 @@
             <span class="text-zinc-600 font-light">/</span>
             <span id="ht-ext-hum-val">--</span><span class="text-xs font-normal text-zinc-400">%</span>
           </div>
-          <div class="mt-2 pt-2 border-t border-zinc-800/60 space-y-1 text-[11px] font-mono">
-            <div class="flex items-center justify-between text-zinc-400">
-              <span>Servo (GPIO 18):</span>
-              <span id="ht-servo-val" class="text-zinc-200 font-semibold">{{ home_tower_data.state.vent_servo_angle }}°</span>
-            </div>
-            <div class="flex items-center justify-between text-zinc-400">
-              <span>Nutrientes:</span>
-              <span id="ht-steps-val" class="text-zinc-200 font-semibold">{{ home_tower_data.state.nutrient_dosing_steps }} pasos</span>
-            </div>
+          <div class="mt-2 pt-2 border-t border-zinc-800/60 text-[11px] font-mono text-zinc-400">
+            <span>Meta pH / EC:</span>
+            <span id="ht-ph-ec-meta" class="block text-emerald-400 font-semibold mt-0.5">{{ home_tower_data.profile.ph_rango }} | {{ home_tower_data.profile.ec_rango }}</span>
           </div>
         </div>
-        <span class="text-[10px] text-zinc-400 mt-1 block">Entorno externo / Dosif.</span>
+        <span class="text-[10px] text-zinc-400 mt-1 block">Referencia cultivo</span>
       </div>
     </div>
 
-    <!-- DOS COLUMNAS: RECIRCULACIÓN & ACTUADORES vs MOTOR CIBERFÍSICO JEV -->
+    <!-- DOS COLUMNAS: CONTROL BOMBA & RECIRCULACIÓN (IZQ) vs INFORME IA & SEGURIDAD (DER) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
-      <!-- COLUMNA IZQUIERDA (7 Cols): Recirculación Continua y Controles Manuales -->
-      <div class="lg:col-span-7 space-y-6">
+      <!-- COLUMNA IZQUIERDA (5 Cols): Bomba 5V, Ciclos y Seguridad -->
+      <div class="lg:col-span-5 space-y-6 print-hidden">
+
+        <!-- Control Real de Bomba de Agua 5V -->
+        <div class="panel rounded-xl p-5">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-100">Control de Bomba Hidropónica (Hardware Real)</h3>
+              <p class="text-xs text-zinc-400">ESP32 DevKit V1 • MQTT en vivo</p>
+            </div>
+            <span class="text-[10px] font-mono text-zinc-400">Web / Android</span>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-zinc-900 border border-zinc-800">
+              <div>
+                <span class="text-xs font-medium text-zinc-200 block">Bomba Sumergible 5V (GPIO 26)</span>
+                <span class="text-[11px] text-zinc-400">Bloqueo automático si agua &lt; 20%</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="sendActuatorCommand('bomba_agua', 'ON', 60)"
+                        class="px-3.5 py-2 rounded text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition">
+                  Encender
+                </button>
+                <button onclick="sendActuatorCommand('bomba_agua', 'OFF', 0)"
+                        class="px-3.5 py-2 rounded text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+                  Apagar
+                </button>
+              </div>
+            </div>
+
+            <!-- Bloques ocultos no presentes en maqueta física actual -->
+            <div class="hidden">
+              <span>Servomotor SG90 (GPIO 18)</span>
+              <span>Motor PaP ULN2003 (GPIO 19, 23, 5, 13)</span>
+              <span id="ht-servo-val">{{ home_tower_data.state.vent_servo_angle }}°</span>
+              <span id="ht-steps-val">{{ home_tower_data.state.nutrient_dosing_steps }} pasos</span>
+            </div>
+          </div>
+        </div>
         
         <!-- Tarjeta de Recirculación Periódica -->
         <div class="panel rounded-xl p-5">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Ciclos de Recirculación Hidropónica</h3>
-              <p class="text-xs text-zinc-400">Oxigenación periódica de la solución nutritiva en la mini torre</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Ciclos de Recirculación</h3>
+              <p class="text-xs text-zinc-400">Oxigenación automática de la torre</p>
             </div>
             <button onclick="triggerHomePulse()" class="px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 transition">
-              Regar Ahora (Pulso 60s)
+              Regar Ahora (60s)
             </button>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 text-center mb-4">
+          <div class="grid grid-cols-3 gap-3 text-center">
             <div class="panel-subtle rounded-lg p-3">
               <span class="text-[11px] text-zinc-400 block mb-0.5">Frecuencia</span>
-              <span class="text-base font-semibold font-mono text-zinc-100">Cada {{ home_tower_data.state.recirculation_interval_hours }}h</span>
+              <span id="ht-cycle-interval" class="text-base font-semibold font-mono text-zinc-100">Cada {{ home_tower_data.state.recirculation_interval_hours }}h</span>
             </div>
             <div class="panel-subtle rounded-lg p-3">
               <span class="text-[11px] text-zinc-400 block mb-0.5">Duración</span>
-              <span class="text-base font-semibold font-mono text-emerald-400">{{ home_tower_data.state.recirculation_duration_minutes }} min</span>
+              <span id="ht-cycle-duration" class="text-base font-semibold font-mono text-emerald-400">{{ home_tower_data.state.recirculation_duration_minutes }} min</span>
             </div>
             <div class="panel-subtle rounded-lg p-3">
               <span class="text-[11px] text-zinc-400 block mb-0.5">Próximo Ciclo</span>
@@ -687,73 +720,12 @@
           </div>
         </div>
 
-        <!-- Controles Manuales de Actuadores Físicos (Pauta Android / IoT) -->
-        <div class="panel rounded-xl p-5">
-          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
-            <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Controles de Actuadores Físicos (Hardware Real)</h3>
-              <p class="text-xs text-zinc-400">ESP32 DevKit V1 • Alimentación 5V aislada</p>
-            </div>
-            <span class="text-[10px] font-mono text-zinc-400">Android / Web</span>
-          </div>
-
-          <div class="space-y-4">
-            <!-- 1. Mini-Bomba Sumergible 5V -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-zinc-900 border border-zinc-800">
-              <div>
-                <span class="text-xs font-medium text-zinc-200 block">Bomba 5V Recirculación (GPIO 26)</span>
-                <span class="text-[11px] text-zinc-400">Relé optoacoplado con protección anti-cavitación</span>
-              </div>
-              <div class="flex gap-2">
-                <button onclick="sendActuatorCommand('bomba_agua', 'ON', 60)"
-                        class="px-3 py-1.5 rounded text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">
-                  Encender
-                </button>
-                <button onclick="sendActuatorCommand('bomba_agua', 'OFF', 0)"
-                        class="px-3 py-1.5 rounded text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition">
-                  Apagar
-                </button>
-              </div>
-            </div>
-
-            <!-- 2. Servomotor SG90 Ventilación Cenital -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-zinc-900 border border-zinc-800">
-              <div>
-                <span class="text-xs font-medium text-zinc-200 block">Servomotor SG90 (GPIO 18)</span>
-                <span class="text-[11px] text-zinc-400">Apertura de rejilla cenital para alivio térmico</span>
-              </div>
-              <div class="flex gap-1.5">
-                <button onclick="sendActuatorCommand('servo_ventilacion', 'SET_ANGLE', 0)" class="px-2.5 py-1 rounded text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">0°</button>
-                <button onclick="sendActuatorCommand('servo_ventilacion', 'SET_ANGLE', 45)" class="px-2.5 py-1 rounded text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">45°</button>
-                <button onclick="sendActuatorCommand('servo_ventilacion', 'SET_ANGLE', 90)" class="px-2.5 py-1 rounded text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">90°</button>
-              </div>
-            </div>
-
-            <!-- 3. Motor Paso a Paso 28BYJ-48 Dosificador -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-zinc-900 border border-zinc-800">
-              <div>
-                <span class="text-xs font-medium text-zinc-200 block">Motor PaP ULN2003 (GPIO 19, 23, 5, 13)</span>
-                <span class="text-[11px] text-zinc-400">Dispensador peristáltico de nutrientes A/B</span>
-              </div>
-              <div class="flex gap-2">
-                <button onclick="sendActuatorCommand('motor_nutrientes', 'DISPENSE_STEPS', 100)" class="px-3 py-1.5 rounded text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">+100 Pasos</button>
-                <button onclick="sendActuatorCommand('motor_nutrientes', 'DISPENSE_STEPS', 500)" class="px-3 py-1.5 rounded text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">+500 Pasos</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- COLUMNA DERECHA (5 Cols): Motor Ciberfísico JEV y Chat Botánico -->
-      <div class="lg:col-span-5 space-y-6">
-        
-        <!-- Tarjeta de Reglas Ciberfísicas JEV -->
+        <!-- Seguridad Ciberfísica Determinista -->
         <div class="panel rounded-xl p-5">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Inferencia Ciberfísica System 1</h3>
-              <p class="text-xs text-zinc-400">Decisiones automáticas de protección y alivio</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Protección Física Anti-Cavitación</h3>
+              <p class="text-xs text-zinc-400">Regla determinista local (&lt; 20% sin depender de IA)</p>
             </div>
             <span id="ht-jev-risk" class="text-[10px] font-mono px-2 py-0.5 rounded {% if jev.risk_level == 'CRITICAL' %}bg-red-500/10 text-red-400 border border-red-500/20{% elif jev.risk_level == 'WARNING' %}bg-amber-500/10 text-amber-400 border border-amber-500/20{% else %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20{% endif %}">
               {{ jev.risk_level }}
@@ -766,22 +738,126 @@
 
           <div class="grid grid-cols-2 gap-2 mt-3 text-center">
             <button onclick="runScenario('estanque_vacio')" class="py-1.5 px-2 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 text-red-400 border border-zinc-800">
-              ⚡ Simular Estanque Vacío
+              Probar Nivel &lt; 20%
             </button>
-            <button onclick="runScenario('calor_extremo')" class="py-1.5 px-2 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 text-amber-400 border border-zinc-800">
-              ⚡ Simular Golpe Calor
+            <button onclick="runScenario('optimo')" class="py-1.5 px-2 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-800">
+              Restaurar Óptimo
             </button>
           </div>
         </div>
 
-        <!-- Chat con tu Granja Domiciliaria -->
-        <div class="panel rounded-xl p-5">
+      </div>
+
+      <!-- COLUMNA DERECHA (7 Cols): GENERADOR DE INFORMES IA + CHAT AGRONÓMICO -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Generador de Informes Agronómicos con IA -->
+        <div class="panel rounded-xl p-5 border-t-2 border-t-emerald-500">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4 print-hidden">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-zinc-100">Asesor y Generador de Informes con IA</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">NUEVO</span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-0.5">Selecciona un cultivo, consulta recomendaciones en la web y adapta tu torre automáticamente</p>
+            </div>
+          </div>
+
+          <!-- Selector + Texto Libre -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 print-hidden">
+            <select id="aiCropSelect" class="sm:col-span-5 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+              {% for c in home_tower_data.crop_catalog %}
+              <option value="{{ c.especie }}">{{ c.especie }}</option>
+              {% endfor %}
+            </select>
+            <input id="aiCropCustom" type="text" placeholder="O escribe otro cultivo (ej. Romero, Acelga)..."
+                   class="sm:col-span-4 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500">
+            <button onclick="generateCropAiReport()" id="aiReportBtn"
+                    class="sm:col-span-3 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition">
+              Generar Informe
+            </button>
+          </div>
+
+          <!-- Informe Generado (Imprimible) -->
+          <div id="ai-report-card" class="hidden mt-4 p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-800">
+              <div>
+                <span id="aiReportSource" class="text-[10px] font-mono text-emerald-400 uppercase block">Motor Agronómico IA</span>
+                <h4 id="aiReportTitle" class="text-base font-bold text-zinc-100 mt-0.5">Informe de Cultivo</h4>
+              </div>
+              <span id="aiReportDate" class="text-[11px] font-mono text-zinc-400">--</span>
+            </div>
+
+            <p id="aiReportSummary" class="text-xs text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+
+            <!-- Parámetros Óptimos Recomendados -->
+            <div>
+              <span class="text-[11px] font-mono text-zinc-400 uppercase block mb-2">Parámetros Óptimos para Ambiente Cerrado</span>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">Temperatura</span>
+                  <span id="aiParamTemp" class="text-zinc-100 font-semibold">--</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">Humedad Relativa</span>
+                  <span id="aiParamHum" class="text-zinc-100 font-semibold">--</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">DPV Ideal</span>
+                  <span id="aiParamDpv" class="text-zinc-100 font-semibold">--</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">pH Solución</span>
+                  <span id="aiParamPh" class="text-emerald-400 font-semibold">--</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">Conductividad (EC)</span>
+                  <span id="aiParamEc" class="text-emerald-400 font-semibold">--</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <span class="text-[10px] text-zinc-400 block">Riego Sugerido</span>
+                  <span id="aiParamIrrig" class="text-zinc-100 font-semibold">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Evaluación en Vivo contra Maqueta -->
+            <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-zinc-200">Comparación en Vivo vs. Tu Maqueta</span>
+                <span id="aiLiveBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">--</span>
+              </div>
+              <ul id="aiReportComparison" class="text-xs text-zinc-300 space-y-1 list-disc list-inside"></ul>
+            </div>
+
+            <!-- 3 Consejos Prácticos -->
+            <div>
+              <span class="text-[11px] font-mono text-zinc-400 uppercase block mb-1.5">Cuidados Clave Recomendados</span>
+              <ul id="aiReportTips" class="text-xs text-zinc-300 space-y-1 list-disc list-inside"></ul>
+            </div>
+
+            <!-- Botones de Acción del Informe -->
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-zinc-800 print-hidden">
+              <button onclick="applyCropReportParams()" id="applyProfileBtn"
+                      class="flex-1 px-4 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 text-xs font-semibold transition">
+                Aplicar Parámetros Óptimos a mi Torre
+              </button>
+              <button onclick="window.print()"
+                      class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
+                Imprimir / Guardar PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Rápido con tu Torre -->
+        <div class="panel rounded-xl p-5 print-hidden">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Asistente Botánico Domiciliario</h3>
-              <p class="text-xs text-zinc-400">Consulta el estado fisiológico de tus frutillas</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Asistente Botánico Rápido</h3>
+              <p class="text-xs text-zinc-400">Consulta el estado actual de tus plantas con los sensores en vivo</p>
             </div>
-            <span class="text-[10px] font-mono text-zinc-400">DeepSeek / Jev</span>
+            <span class="text-[10px] font-mono text-zinc-400">IA / Local</span>
           </div>
 
           <div class="space-y-3">
@@ -791,7 +867,7 @@
             </div>
 
             <div class="flex gap-2">
-              <input id="chatInput" type="text" placeholder="Ej: ¿Cómo está la transpiración de las plantas?"
+              <input id="chatInput" type="text" placeholder="Ej: ¿Cómo está la humedad y el agua de la torre?"
                      class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700">
               <button onclick="sendChat()" id="sendBtn" class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition">
                 Consultar
@@ -1332,6 +1408,27 @@
           const tel = sData.telemetry || {};
           const act = sData.actuators || {};
           const mqtt = sData.mqtt || {};
+          const prof = sData.profile || {};
+          const rec = sData.recirculation || {};
+
+          if (prof.especie) {
+            const cropEl = document.getElementById('ht-active-crop');
+            if (cropEl) cropEl.innerText = prof.especie;
+            const trEl = document.getElementById('ht-temp-range');
+            if (trEl) trEl.innerText = `${prof.temp_optima_min}° - ${prof.temp_optima_max}°C`;
+            const hrEl = document.getElementById('ht-hum-range');
+            if (hrEl) hrEl.innerText = `${prof.humedad_optima_min}% - ${prof.humedad_optima_max}%`;
+            const drEl = document.getElementById('ht-dpv-range');
+            if (drEl) drEl.innerText = `${prof.dpv_optimo_min_kpa} - ${prof.dpv_optimo_max_kpa}`;
+            const phEcEl = document.getElementById('ht-ph-ec-meta');
+            if (phEcEl && prof.ph_rango) phEcEl.innerText = `${prof.ph_rango} | ${prof.ec_rango || ''}`;
+          }
+          if (rec.interval_hours) {
+            const ciEl = document.getElementById('ht-cycle-interval');
+            if (ciEl) ciEl.innerText = `Cada ${rec.interval_hours}h`;
+            const cdEl = document.getElementById('ht-cycle-duration');
+            if (cdEl) cdEl.innerText = `${rec.duration_minutes} min`;
+          }
 
           // Nivel de Solución
           const lvl = (tel.reservoir_level_pct !== undefined && tel.reservoir_level_pct !== null)
@@ -1496,11 +1593,104 @@
       }
     }
 
-    // Polling periódico (5s normal; 2.5s si el ciclo demo está activo)
+    // Polling periódico (5s normal) enfocado en la Mini Torre
     let pollTick = 0;
+    let lastAiReportParams = null;
+
     document.addEventListener('DOMContentLoaded', () => {
-      refreshFieldStatus();
+      refreshHomeTowerStatus();
     });
+
+    async function generateCropAiReport() {
+      const custom = (document.getElementById('aiCropCustom')?.value || '').trim();
+      const selected = document.getElementById('aiCropSelect')?.value || 'Frutilla Hidropónica';
+      const cropName = custom || selected;
+
+      const btn = document.getElementById('aiReportBtn');
+      btn.disabled = true;
+      btn.innerText = 'Generando...';
+
+      try {
+        const res = await fetch('/api/v1/services/home-tower/ai-report', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ crop_name: cropName })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showHomeTowerFeedback('Error generando informe: ' + (data.detail || res.status), 'error');
+          return;
+        }
+
+        const card = document.getElementById('ai-report-card');
+        card.classList.remove('hidden');
+
+        document.getElementById('aiReportSource').innerText = data.source_label || 'Motor Agronómico IA';
+        document.getElementById('aiReportTitle').innerText = `Informe Agronómico: ${data.crop_name}`;
+        document.getElementById('aiReportDate').innerText = data.generated_at || '';
+        document.getElementById('aiReportSummary').innerText = data.summary || '';
+
+        const p = data.recommended_params || {};
+        lastAiReportParams = p;
+        document.getElementById('aiParamTemp').innerText = `${p.temp_min}°C - ${p.temp_max}°C`;
+        document.getElementById('aiParamHum').innerText = `${p.humidity_min}% - ${p.humidity_max}%`;
+        document.getElementById('aiParamDpv').innerText = `${p.dpv_min} - ${p.dpv_max} kPa`;
+        document.getElementById('aiParamPh').innerText = p.ph_range || '--';
+        document.getElementById('aiParamEc').innerText = p.ec_range || '--';
+        document.getElementById('aiParamIrrig').innerText = `Cada ${p.interval_hours}h / ${p.duration_minutes}m`;
+
+        const comp = data.live_comparison || {};
+        const badge = document.getElementById('aiLiveBadge');
+        badge.innerText = comp.status || 'EVALUADO';
+        if (comp.status === 'CRITICO') {
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30';
+        } else if (comp.status === 'ATENCION') {
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
+        } else {
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        }
+
+        const compUl = document.getElementById('aiReportComparison');
+        compUl.innerHTML = (comp.findings || []).map(f => `<li>${f}</li>`).join('');
+
+        const tipsUl = document.getElementById('aiReportTips');
+        tipsUl.innerHTML = (data.care_tips || []).map(t => `<li>${t}</li>`).join('');
+
+        showHomeTowerFeedback(`✅ Informe generado para "${data.crop_name}".`, 'success');
+      } catch (e) {
+        showHomeTowerFeedback('Error de conexión al generar informe: ' + e, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Generar Informe';
+      }
+    }
+
+    async function applyCropReportParams() {
+      if (!lastAiReportParams) return;
+      const btn = document.getElementById('applyProfileBtn');
+      btn.disabled = true;
+      btn.innerText = 'Aplicando...';
+      try {
+        const res = await fetch('/api/v1/services/home-tower/profile', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(lastAiReportParams)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showHomeTowerFeedback('No se pudieron aplicar los parámetros: ' + (data.detail || ''), 'error');
+          return;
+        }
+        await refreshHomeTowerStatus();
+        showHomeTowerFeedback(`🌱 ${data.message}`, 'success');
+      } catch (e) {
+        showHomeTowerFeedback('Error aplicando perfil a la torre: ' + e, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Aplicar Parámetros Óptimos a mi Torre';
+      }
+    }
+
     setInterval(() => {
       pollTick += 1;
       const htTab = document.getElementById('tab-home-tower');

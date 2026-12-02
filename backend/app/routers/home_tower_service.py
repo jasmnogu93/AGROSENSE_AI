@@ -5,12 +5,18 @@
 # Cátedras integradas: Programación Android (IEI-058) & Internet de las Cosas (IEI-059)
 # ==============================================================================
 
+import json
+import re
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
+from urllib.parse import quote
+
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app import db
+from app.config import settings
 from app.mqtt_bridge import mqtt_bridge
 
 router = APIRouter()
@@ -21,15 +27,188 @@ MODULE_ID = "celda-01"
 HOME_TOWER_PROFILE = {
     "especie": "Frutilla Hidropónica (Fragaria x ananassa)",
     "variedad": "Albion / San Andreas",
-    "sistema": "Mini Torre Vertical NFT / Sustrato Inerte",
+    "sistema": "Mini Torre Vertical NFT / Ambiente Cerrado",
     "temp_optima_min": 18.0,
     "temp_optima_max": 24.0,
     "humedad_optima_min": 55.0,
     "humedad_optima_max": 75.0,
     "dpv_optimo_min_kpa": 0.8,
     "dpv_optimo_max_kpa": 1.2,
+    "ph_rango": "5.5 - 6.2",
+    "ec_rango": "1.2 - 1.8 mS/cm",
     "nivel_estanque_min_seguro": 20.0,
 }
+
+CROP_CATALOG: List[Dict[str, Any]] = [
+    {
+        "especie": "Frutilla Hidropónica (Fragaria x ananassa)",
+        "wiki_query": "Fragaria",
+        "variedad": "Albion / San Andreas",
+        "temp_min": 18.0,
+        "temp_max": 24.0,
+        "humidity_min": 55.0,
+        "humidity_max": 75.0,
+        "dpv_min": 0.8,
+        "dpv_max": 1.2,
+        "ph_range": "5.5 - 6.2",
+        "ec_range": "1.2 - 1.8 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 15,
+        "summary": "Cultivo de fruto compacto ideal para torres verticales en interior; requiere buena oxigenación radicular y evitar exceso de humedad en floración.",
+        "care_tips": [
+            "Mantener la solución nutritiva entre 18 °C y 22 °C para evitar hongos en raíz.",
+            "No superar 75% de humedad relativa durante floración para prevenir botrytis.",
+            "Revisar el nivel del estanque (> 20%) antes de cada ciclo automático de bomba.",
+        ],
+    },
+    {
+        "especie": "Lechuga Hidropónica",
+        "wiki_query": "Lactuca sativa",
+        "variedad": "Mantecosa / Romana",
+        "temp_min": 15.0,
+        "temp_max": 22.0,
+        "humidity_min": 60.0,
+        "humidity_max": 75.0,
+        "dpv_min": 0.6,
+        "dpv_max": 1.0,
+        "ph_range": "5.8 - 6.2",
+        "ec_range": "0.8 - 1.4 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 10,
+        "summary": "Hortaliza de hoja de ciclo rápido muy tolerante a ambiente cerrado. Temperaturas superiores a 24 °C pueden amargar las hojas o inducir floración.",
+        "care_tips": [
+            "Controlar el DPV cerca de 0.8 kPa para evitar necrosis marginal (tip-burn).",
+            "Asegurar ciclos cortos y frecuentes de bomba para oxigenar las raíces.",
+            "Evitar calor excesivo (> 24 °C) manteniendo circulación de aire en el recinto.",
+        ],
+    },
+    {
+        "especie": "Albahaca",
+        "wiki_query": "Ocimum basilicum",
+        "variedad": "Genovesa",
+        "temp_min": 20.0,
+        "temp_max": 27.0,
+        "humidity_min": 60.0,
+        "humidity_max": 80.0,
+        "dpv_min": 0.7,
+        "dpv_max": 1.1,
+        "ph_range": "5.5 - 6.5",
+        "ec_range": "1.0 - 1.6 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 12,
+        "summary": "Aromática de crecimiento vigoroso en torres domésticas; prefiere temperaturas cálidas y buena luz para concentrar aceites esenciales.",
+        "care_tips": [
+            "Evitar temperaturas menores a 15 °C porque detienen su crecimiento y oscurecen las hojas.",
+            "Podar puntas florales apenas aparezcan para estimular ramificación lateral.",
+            "Mantener el estanque limpio y oxigenado con recirculación cada 2 horas.",
+        ],
+    },
+    {
+        "especie": "Menta",
+        "wiki_query": "Mentha",
+        "variedad": "Menta Piperita / Hierbabuena",
+        "temp_min": 16.0,
+        "temp_max": 24.0,
+        "humidity_min": 60.0,
+        "humidity_max": 80.0,
+        "dpv_min": 0.6,
+        "dpv_max": 1.0,
+        "ph_range": "6.0 - 6.8",
+        "ec_range": "1.2 - 1.8 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 12,
+        "summary": "Planta resistente y adaptable a hidroponía cerrada con humedad moderada-alta y demanda continua de hidratación radicular.",
+        "care_tips": [
+            "Controlar estolones y raíces para que no obstruyan el retorno del tubo vertical.",
+            "Mantener humedad ambiental estable entre 60% y 80% para hojas tiernas.",
+            "Renovar parcialmente la solución cada 10 a 14 días.",
+        ],
+    },
+    {
+        "especie": "Espinaca",
+        "wiki_query": "Spinacia oleracea",
+        "variedad": "Baby Leaf",
+        "temp_min": 12.0,
+        "temp_max": 20.0,
+        "humidity_min": 60.0,
+        "humidity_max": 75.0,
+        "dpv_min": 0.6,
+        "dpv_max": 0.9,
+        "ph_range": "6.0 - 6.5",
+        "ec_range": "1.5 - 2.0 mS/cm",
+        "interval_hours": 3,
+        "duration_minutes": 10,
+        "summary": "Cultivo de clima fresco ideal para interior templado; requiere solución rica en nitrógeno y evitar alzas térmicas sostenidas.",
+        "care_tips": [
+            "Mantener temperatura por debajo de 22 °C para evitar espigado prematuro.",
+            "Priorizar agua bien oxigenada porque sus raíces son sensibles al encharcamiento cálido.",
+            "Vigilar que el nivel de estanque se mantenga sobre el 25% para estabilidad térmica.",
+        ],
+    },
+    {
+        "especie": "Tomate Cherry",
+        "wiki_query": "Solanum lycopersicum",
+        "variedad": "Cherry Determinado",
+        "temp_min": 20.0,
+        "temp_max": 26.0,
+        "humidity_min": 60.0,
+        "humidity_max": 75.0,
+        "dpv_min": 0.8,
+        "dpv_max": 1.2,
+        "ph_range": "5.8 - 6.3",
+        "ec_range": "2.0 - 3.0 mS/cm",
+        "interval_hours": 1,
+        "duration_minutes": 15,
+        "summary": "Cultivo exigente en nutrientes y luz; en ambiente cerrado necesita control fino de DPV para asegurar cuaje de flores y evitar hongos.",
+        "care_tips": [
+            "Aumentar frecuencia de bomba en etapa de fructificación por mayor consumo hídrico.",
+            "No dejar que la humedad nocturna supere 80% para prevenir hongos foliares.",
+            "Usar tutores livianos si se cultiva variedad de porte medio en la torre.",
+        ],
+    },
+    {
+        "especie": "Cilantro",
+        "wiki_query": "Coriandrum sativum",
+        "variedad": "Común",
+        "temp_min": 15.0,
+        "temp_max": 22.0,
+        "humidity_min": 55.0,
+        "humidity_max": 70.0,
+        "dpv_min": 0.7,
+        "dpv_max": 1.1,
+        "ph_range": "6.0 - 6.5",
+        "ec_range": "1.2 - 1.6 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 10,
+        "summary": "Hierba aromática sensible al calor excesivo; en ambiente controlado rinde cosechas escalonadas si se mantiene bajo 23 °C.",
+        "care_tips": [
+            "Evitar picos de calor sobre 24 °C que aceleran la floración y detienen hojas nuevas.",
+            "Mantener humedad moderada (55% - 70%) con buena ventilación pasiva.",
+            "Evitar mojar en exceso el follaje durante riegos.",
+        ],
+    },
+    {
+        "especie": "Orquídea Phalaenopsis",
+        "wiki_query": "Phalaenopsis",
+        "variedad": "Invernadero Cerrado",
+        "temp_min": 18.0,
+        "temp_max": 24.0,
+        "humidity_min": 75.0,
+        "humidity_max": 85.0,
+        "dpv_min": 0.5,
+        "dpv_max": 0.9,
+        "ph_range": "5.5 - 6.0",
+        "ec_range": "0.5 - 0.8 mS/cm",
+        "interval_hours": 12,
+        "duration_minutes": 10,
+        "summary": "Especie epífita tropical que demanda alta humedad ambiental (cercana al 80%), riegos espaciados y baja concentración de sales.",
+        "care_tips": [
+            "Espaciar riegos (cada 12 a 24 h) para permitir aireación entre ciclos.",
+            "Mantener humedad relativa alta (75% - 85%) y temperatura estable 18 - 24 °C.",
+            "Usar conductividad eléctrica baja para no quemar raíces aéreas.",
+        ],
+    },
+]
 
 
 class RecirculationUpdate(BaseModel):
@@ -44,18 +223,44 @@ class ActuatorCommandInput(BaseModel):
     triggered_by: str = Field(default="ANDROID_APP")
 
 
+class CropReportRequest(BaseModel):
+    crop_name: str = Field(..., min_length=2, max_length=100, description="Nombre del cultivo a evaluar")
+
+
+class ApplyCropProfileRequest(BaseModel):
+    especie: str = Field(..., min_length=2, max_length=100)
+    variedad: str = Field(default="Adaptada a ambiente cerrado", max_length=100)
+    temp_min: float = Field(..., ge=5.0, le=45.0)
+    temp_max: float = Field(..., ge=5.0, le=45.0)
+    humidity_min: float = Field(..., ge=20.0, le=99.0)
+    humidity_max: float = Field(..., ge=20.0, le=99.0)
+    dpv_min: float = Field(default=0.6, ge=0.1, le=3.5)
+    dpv_max: float = Field(default=1.2, ge=0.1, le=3.5)
+    ph_range: str = Field(default="5.5 - 6.5", max_length=40)
+    ec_range: str = Field(default="1.2 - 1.8 mS/cm", max_length=40)
+    interval_hours: int = Field(default=2, ge=1, le=24)
+    duration_minutes: int = Field(default=15, ge=1, le=120)
+
+
+def get_active_home_tower_profile() -> Dict[str, Any]:
+    """Obtiene el perfil activo del cultivo guardado en BD (o Frutilla por defecto)."""
+    return db.load_crop_profile(MODULE_ID, HOME_TOWER_PROFILE)
+
+
 def get_home_tower_dashboard_data() -> Dict[str, Any]:
     """Lee el estado persistido de la Mini Torre Domiciliaria para el dashboard."""
     state = db.load_module_state(MODULE_ID)
     sched = db.load_schedule(MODULE_ID)
+    prof = get_active_home_tower_profile()
     ext_temp = state.get("ext_temperature")
     ext_hum = state.get("ext_humidity")
     return {
-        "profile": HOME_TOWER_PROFILE,
+        "profile": prof,
+        "crop_catalog": CROP_CATALOG,
         "state": {
             "module_id": MODULE_ID,
             "name": "Mini Torre Domiciliaria ASAI (Celda 01)",
-            "location": "Hogar Urbano - Balcón / Cocina",
+            "location": "Hogar Urbano - Balcón / Interior Cerrado",
             "air_temperature": state["air_temperature"],
             "air_humidity": state["air_humidity"],
             "barometric_pressure_hpa": state["barometric_pressure_hpa"],
@@ -145,17 +350,20 @@ async def get_home_tower_status():
     """Retorna el estado integral persistido de la mini torre domiciliaria."""
     data = get_home_tower_dashboard_data()
     st = data["state"]
+    prof = data["profile"]
     next_cycle = datetime.now() + timedelta(hours=st["recirculation_interval_hours"])
     level = st["reservoir_level_percent"]
-    cavitacion_risk = level < HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]
+    min_safe = float(prof.get("nivel_estanque_min_seguro", 20.0))
+    cavitacion_risk = level < min_safe
 
     return {
         "service": "HomeTower Service (Mini Torres Domiciliarias)",
         "project": "Feria de Innovación Santo Tomás & Android IEI-058",
+        "profile": prof,
         "tower_info": {
             "module_id": st["module_id"],
             "name": st["name"],
-            "crop": HOME_TOWER_PROFILE["especie"],
+            "crop": prof["especie"],
         },
         "telemetry": {
             "temperature_c": st["air_temperature"],
@@ -238,30 +446,277 @@ async def execute_actuator_command(cmd: ActuatorCommandInput):
 async def evaluate_safety():
     """Evalúa reglas ciberfísicas deterministas sobre la mini torre."""
     state = db.load_module_state(MODULE_ID)
+    prof = get_active_home_tower_profile()
     level = state["reservoir_level_percent"]
     temp = state["air_temperature"]
     dpv = state["vpd_kpa"]
 
-    if level < HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]:
+    if level < float(prof.get("nivel_estanque_min_seguro", 20.0)):
         return {
             "risk_level": "CRITICAL",
             "action_required": True,
             "pump_state": False,
             "servo_angle": state["vent_servo_angle"],
-            "reason": f"Alerta crítica: Nivel de estanque en {level:.1f}%. Bomba bloqueada.",
+            "reason": f"Alerta crítica: Nivel de estanque en {level:.1f}% (< 20%). Bomba bloqueada por seguridad.",
         }
-    if temp > HOME_TOWER_PROFILE["temp_optima_max"] or dpv > HOME_TOWER_PROFILE["dpv_optimo_max_kpa"]:
+    if temp > float(prof["temp_optima_max"]) or temp < float(prof["temp_optima_min"]) or dpv > float(prof["dpv_optimo_max_kpa"]):
         return {
             "risk_level": "WARNING",
             "action_required": True,
             "pump_state": state["pump_active"],
-            "servo_angle": 90,
-            "reason": f"Alivio térmico: Temperatura ({temp:.1f}°C) o DPV ({dpv:.2f} kPa) excedidos. Servo a 90°.",
+            "servo_angle": state["vent_servo_angle"],
+            "reason": f"Aviso ambiental ({prof['especie']}): Temp {temp:.1f}°C / DPV {dpv:.2f} kPa fuera del rango óptimo ({prof['temp_optima_min']}-{prof['temp_optima_max']}°C).",
         }
     return {
         "risk_level": "NORMAL",
         "action_required": False,
         "pump_state": state["pump_active"],
-        "servo_angle": 0,
-        "reason": "Condiciones fisiológicas y mecánicas óptimas en la torre.",
+        "servo_angle": state["vent_servo_angle"],
+        "reason": f"Condiciones fisiológicas y de estanque óptimas para {prof['especie']}.",
+    }
+
+
+def _find_catalog_crop(crop_name: str) -> Dict[str, Any]:
+    q = crop_name.strip().lower()
+    for item in CROP_CATALOG:
+        esp_l = item["especie"].lower()
+        if q == esp_l or q in esp_l or esp_l.split("(")[0].strip() in q:
+            return dict(item)
+    return {
+        "especie": crop_name.strip().title(),
+        "wiki_query": crop_name.strip(),
+        "variedad": "Adaptada a ambiente cerrado / hidropónico",
+        "temp_min": 18.0,
+        "temp_max": 24.0,
+        "humidity_min": 60.0,
+        "humidity_max": 75.0,
+        "dpv_min": 0.7,
+        "dpv_max": 1.1,
+        "ph_range": "5.8 - 6.4",
+        "ec_range": "1.2 - 1.8 mS/cm",
+        "interval_hours": 2,
+        "duration_minutes": 12,
+        "summary": f"Perfil agronómico balanceado para cultivo de {crop_name.strip().title()} en ambiente cerrado con recirculación periódica y monitoreo climático.",
+        "care_tips": [
+            "Mantener temperatura estable entre 18 °C y 24 °C evitando corrientes frías o calor directo.",
+            "Supervisar humedad relativa (60% - 75%) para equilibrar transpiración y evitar hongos.",
+            "Verificar que el nivel de agua supere el 20% para garantizar recirculación segura de la bomba.",
+        ],
+    }
+
+
+async def _fetch_wikipedia_summary(query_text: str) -> Optional[str]:
+    clean_q = query_text.strip().replace(" ", "_")
+    url = f"https://es.wikipedia.org/api/rest_v1/page/summary/{quote(clean_q)}"
+    try:
+        async with httpx.AsyncClient(timeout=3.5, follow_redirects=True) as client:
+            res = await client.get(url, headers={"User-Agent": "AgroSenseAI/1.0 (Educativo)"})
+            if res.status_code == 200:
+                data = res.json()
+                extract = (data.get("extract") or "").strip()
+                if extract and data.get("type") != "disambiguation":
+                    return extract[:420] + ("..." if len(extract) > 420 else "")
+    except Exception:
+        return None
+    return None
+
+
+async def _try_deepseek_report(crop_name: str, state: Dict[str, Any], baseline: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    api_key = settings.LLM_API_KEY.strip()
+    if not api_key or api_key == "tu_api_key_aqui" or api_key.startswith("dev_local_key"):
+        return None
+    prompt = (
+        f"Eres un agrónomo experto en cultivo indoor/hidropónico en torres cerradas. "
+        f"Genera un JSON válido (sin markdown ni texto extra) para el cultivo '{crop_name}' considerando "
+        f"la lectura actual de la torre: temp={state['air_temperature']}C, humedad={state['air_humidity']}%, "
+        f"dpv={state['vpd_kpa']}kPa, nivel_agua={state['reservoir_level_percent']}%. "
+        f"Claves exactas requeridas: summary (max 60 palabras), temp_min (float), temp_max (float), "
+        f"humidity_min (float), humidity_max (float), dpv_min (float), dpv_max (float), "
+        f"ph_range (str), ec_range (str), interval_hours (int 1-24), duration_minutes (int 1-60), "
+        f"care_tips (lista de 3 consejos cortos en español)."
+    )
+    try:
+        async with httpx.AsyncClient(timeout=9.0) as client:
+            res = await client.post(
+                f"{settings.LLM_BASE_URL.rstrip('/')}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": settings.LLM_MODEL_NAME,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "max_tokens": 450,
+                },
+            )
+            if res.status_code != 200:
+                return None
+            content = res.json()["choices"][0]["message"]["content"].strip()
+            match = re.search(r"\{.*\}", content, re.DOTALL)
+            if not match:
+                return None
+            parsed = json.loads(match.group(0))
+            if "temp_min" in parsed and "temp_max" in parsed:
+                return parsed
+    except Exception:
+        return None
+    return None
+
+
+def _build_live_comparison(state: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    temp = float(state["air_temperature"])
+    hum = float(state["air_humidity"])
+    dpv = float(state["vpd_kpa"])
+    level = float(state["reservoir_level_percent"])
+
+    findings: List[str] = []
+    status = "OPTIMO"
+
+    if level < 20.0:
+        status = "CRITICO"
+        findings.append(f"Nivel de estanque crítico ({level:.1f}% < 20%): bomba bloqueada por seguridad física.")
+    else:
+        findings.append(f"Nivel de agua seguro ({level:.1f}% >= 20%): bomba habilitada para operar.")
+
+    if temp < params["temp_min"]:
+        if status != "CRITICO":
+            status = "ATENCION"
+        findings.append(f"Temperatura actual ({temp:.1f}°C) bajo el mínimo recomendado ({params['temp_min']}°C).")
+    elif temp > params["temp_max"]:
+        if status != "CRITICO":
+            status = "ATENCION"
+        findings.append(f"Temperatura actual ({temp:.1f}°C) sobre el máximo recomendado ({params['temp_max']}°C).")
+    else:
+        findings.append(f"Temperatura actual ({temp:.1f}°C) dentro del rango óptimo ({params['temp_min']}-{params['temp_max']}°C).")
+
+    if hum < params["humidity_min"] or hum > params["humidity_max"]:
+        if status != "CRITICO":
+            status = "ATENCION"
+        findings.append(f"Humedad actual ({hum:.1f}%) fuera del rango ideal ({params['humidity_min']}-{params['humidity_max']}%).")
+    else:
+        findings.append(f"Humedad actual ({hum:.1f}%) en rango ideal ({params['humidity_min']}-{params['humidity_max']}%).")
+
+    if dpv < params["dpv_min"] or dpv > params["dpv_max"]:
+        findings.append(f"DPV en {dpv:.2f} kPa (meta sugerida: {params['dpv_min']}-{params['dpv_max']} kPa).")
+
+    return {"status": status, "findings": findings}
+
+
+@router.get("/crops")
+async def list_supported_crops():
+    """Retorna catálogo de cultivos cerrados y el perfil activo actual."""
+    return {
+        "active_profile": get_active_home_tower_profile(),
+        "catalog": CROP_CATALOG,
+    }
+
+
+@router.post("/ai-report")
+async def generate_crop_ai_report(req: CropReportRequest):
+    """Genera un informe agronómico estructurado para el cultivo seleccionado usando IA/Web y lecturas reales."""
+    crop_name = req.crop_name.strip()
+    baseline = _find_catalog_crop(crop_name)
+    state = db.load_module_state(MODULE_ID)
+
+    llm_data = await _try_deepseek_report(crop_name, state, baseline)
+    source_label = "DeepSeek IA + Telemetría en Vivo"
+    summary = baseline["summary"]
+    care_tips = list(baseline["care_tips"])
+    rec = {
+        "especie": baseline["especie"],
+        "variedad": baseline["variedad"],
+        "temp_min": float(baseline["temp_min"]),
+        "temp_max": float(baseline["temp_max"]),
+        "humidity_min": float(baseline["humidity_min"]),
+        "humidity_max": float(baseline["humidity_max"]),
+        "dpv_min": float(baseline["dpv_min"]),
+        "dpv_max": float(baseline["dpv_max"]),
+        "ph_range": str(baseline["ph_range"]),
+        "ec_range": str(baseline["ec_range"]),
+        "interval_hours": int(baseline["interval_hours"]),
+        "duration_minutes": int(baseline["duration_minutes"]),
+    }
+
+    if llm_data:
+        summary = str(llm_data.get("summary") or summary)
+        care_tips = [str(t) for t in (llm_data.get("care_tips") or care_tips)][:3]
+        for key, cast in [
+            ("temp_min", float),
+            ("temp_max", float),
+            ("humidity_min", float),
+            ("humidity_max", float),
+            ("dpv_min", float),
+            ("dpv_max", float),
+            ("ph_range", str),
+            ("ec_range", str),
+            ("interval_hours", int),
+            ("duration_minutes", int),
+        ]:
+            if key in llm_data and llm_data[key] is not None:
+                try:
+                    rec[key] = cast(llm_data[key])
+                except (ValueError, TypeError):
+                    pass
+    else:
+        wiki_extract = await _fetch_wikipedia_summary(baseline.get("wiki_query", crop_name))
+        if wiki_extract:
+            source_label = "Consulta Web Botánica (Wikipedia) + Motor Agronómico ASAI"
+            summary = f"{wiki_extract}\n\nRecomendación para torre cerrada: {baseline['summary']}"
+        else:
+            source_label = "Motor Agronómico Local ASAI (Modo Offline Resiliente)"
+
+    comparison = _build_live_comparison(state, rec)
+    return {
+        "crop_name": rec["especie"],
+        "source_label": source_label,
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "summary": summary,
+        "recommended_params": rec,
+        "live_comparison": comparison,
+        "care_tips": care_tips,
+    }
+
+
+@router.post("/profile")
+async def apply_crop_profile(req: ApplyCropProfileRequest):
+    """Aplica y persiste en SQLite los parámetros óptimos sugeridos para el cultivo seleccionado."""
+    if req.temp_min >= req.temp_max:
+        raise HTTPException(status_code=400, detail="La temperatura mínima debe ser menor que la máxima.")
+    if req.humidity_min >= req.humidity_max:
+        raise HTTPException(status_code=400, detail="La humedad mínima debe ser menor que la máxima.")
+    if req.dpv_min >= req.dpv_max:
+        raise HTTPException(status_code=400, detail="El DPV mínimo debe ser menor que el máximo.")
+
+    saved_profile = db.save_crop_profile(
+        MODULE_ID,
+        {
+            "especie": req.especie.strip(),
+            "variedad": req.variedad.strip(),
+            "sistema": "Mini Torre Vertical NFT / Ambiente Cerrado",
+            "temp_optima_min": req.temp_min,
+            "temp_optima_max": req.temp_max,
+            "humedad_optima_min": req.humidity_min,
+            "humedad_optima_max": req.humidity_max,
+            "dpv_optimo_min_kpa": req.dpv_min,
+            "dpv_optimo_max_kpa": req.dpv_max,
+            "ph_rango": req.ph_range,
+            "ec_rango": req.ec_range,
+            "nivel_estanque_min_seguro": 20.0,
+        },
+    )
+    saved_sched = db.save_schedule(
+        MODULE_ID,
+        interval_hours=req.interval_hours,
+        duration_minutes=req.duration_minutes,
+    )
+    db.insert_command_audit(
+        MODULE_ID,
+        "perfil_cultivo",
+        f"APPLY_CROP:{req.especie.strip()[:30]}",
+        req.temp_max,
+        "IA_ADVISOR_WEB",
+    )
+    return {
+        "status": "success",
+        "message": f"Parámetros óptimos actualizados para '{saved_profile['especie']}' y guardados en base de datos.",
+        "profile": saved_profile,
+        "recirculation": saved_sched,
     }

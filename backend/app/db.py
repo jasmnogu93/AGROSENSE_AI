@@ -199,6 +199,27 @@ def init_db() -> None:
         if "frecuencia_registro_min" not in existing_cal:
             conn.execute("ALTER TABLE calendario_semanal ADD COLUMN frecuencia_registro_min INTEGER NOT NULL DEFAULT 60;")
 
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS perfil_activo_modulo (
+                modulo_id TEXT PRIMARY KEY,
+                especie TEXT NOT NULL,
+                variedad TEXT NOT NULL DEFAULT '',
+                sistema TEXT NOT NULL DEFAULT 'Mini Torre Vertical',
+                temp_min REAL NOT NULL,
+                temp_max REAL NOT NULL,
+                humedad_min REAL NOT NULL,
+                humedad_max REAL NOT NULL,
+                dpv_min REAL NOT NULL,
+                dpv_max REAL NOT NULL,
+                ph_rango TEXT NOT NULL DEFAULT '5.5 - 6.5',
+                ec_rango TEXT NOT NULL DEFAULT '1.2 - 1.8 mS/cm',
+                actualizado_en TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+
         cursor.execute("SELECT COUNT(*) FROM telemetria_historica")
         if cursor.fetchone()[0] == 0:
             ahora = datetime.utcnow()
@@ -674,3 +695,81 @@ def get_telemetry_history(limit: int = 10, module_id: Optional[str] = None) -> L
     for r in result:
         r["fecha_hora"] = _format_ts(r.get("fecha_hora"))
     return result
+
+
+def load_crop_profile(module_id: str, default_profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Carga el perfil agronómico activo persistido en SQLite para el módulo."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM perfil_activo_modulo WHERE modulo_id = ?",
+                (module_id,),
+            ).fetchone()
+            if row:
+                return {
+                    **default_profile,
+                    "especie": row["especie"],
+                    "variedad": row["variedad"] or default_profile.get("variedad", ""),
+                    "sistema": row["sistema"] or default_profile.get("sistema", ""),
+                    "temp_optima_min": float(row["temp_min"]),
+                    "temp_optima_max": float(row["temp_max"]),
+                    "humedad_optima_min": float(row["humedad_min"]),
+                    "humedad_optima_max": float(row["humedad_max"]),
+                    "dpv_optimo_min_kpa": float(row["dpv_min"]),
+                    "dpv_optimo_max_kpa": float(row["dpv_max"]),
+                    "ph_rango": row["ph_rango"],
+                    "ec_rango": row["ec_rango"],
+                    "actualizado_en": row["actualizado_en"],
+                }
+    except sqlite3.OperationalError:
+        pass
+    return {
+        **default_profile,
+        "ph_rango": default_profile.get("ph_rango", "5.5 - 6.2"),
+        "ec_rango": default_profile.get("ec_rango", "1.2 - 1.8 mS/cm"),
+    }
+
+
+def save_crop_profile(module_id: str, profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Guarda o actualiza en SQLite el cultivo activo y sus rangos óptimos."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO perfil_activo_modulo (
+                modulo_id, especie, variedad, sistema,
+                temp_min, temp_max, humedad_min, humedad_max,
+                dpv_min, dpv_max, ph_rango, ec_rango, actualizado_en
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(modulo_id) DO UPDATE SET
+                especie = excluded.especie,
+                variedad = excluded.variedad,
+                sistema = excluded.sistema,
+                temp_min = excluded.temp_min,
+                temp_max = excluded.temp_max,
+                humedad_min = excluded.humedad_min,
+                humedad_max = excluded.humedad_max,
+                dpv_min = excluded.dpv_min,
+                dpv_max = excluded.dpv_max,
+                ph_rango = excluded.ph_rango,
+                ec_rango = excluded.ec_rango,
+                actualizado_en = excluded.actualizado_en
+            """,
+            (
+                module_id,
+                profile["especie"],
+                profile.get("variedad", "Adaptada a ambiente cerrado"),
+                profile.get("sistema", "Mini Torre Hidropónica"),
+                float(profile["temp_optima_min"]),
+                float(profile["temp_optima_max"]),
+                float(profile["humedad_optima_min"]),
+                float(profile["humedad_optima_max"]),
+                float(profile["dpv_optimo_min_kpa"]),
+                float(profile["dpv_optimo_max_kpa"]),
+                str(profile.get("ph_rango", "5.5 - 6.5")),
+                str(profile.get("ec_rango", "1.2 - 1.8 mS/cm")),
+                now_str,
+            ),
+        )
+        conn.commit()
+    return load_crop_profile(module_id, profile)

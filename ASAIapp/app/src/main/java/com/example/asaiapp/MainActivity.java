@@ -389,7 +389,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateActuatorLabel() {
-        txtActuatorStatus.setText("Bomba: " + currentPumpState + " | Ventilación: " + currentServoAngle);
+        txtActuatorStatus.setText("Estado Bomba: " + currentPumpState);
     }
 
     @Override

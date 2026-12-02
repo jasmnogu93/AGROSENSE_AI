@@ -374,3 +374,38 @@ def test_field_wokwi_pump_and_demo_cycle(client, monkeypatch):
     assert pump_calls == [True, False, True, False]
 
 
+def test_home_tower_ai_crop_report_and_apply_profile(client, monkeypatch):
+    """Verifica catálogo de cultivos, generación de informe IA y aplicación persistente de parámetros."""
+    monkeypatch.setattr(settings, "LLM_API_KEY", "")
+
+    crops_res = client.get("/api/v1/services/home-tower/crops")
+    assert crops_res.status_code == 200
+    assert len(crops_res.json()["catalog"]) >= 8
+
+    rep_res = client.post("/api/v1/services/home-tower/ai-report", json={"crop_name": "Albahaca"})
+    assert rep_res.status_code == 200
+    rep = rep_res.json()
+    assert "Albahaca" in rep["crop_name"]
+    assert rep["recommended_params"]["temp_min"] == 20.0
+    assert rep["recommended_params"]["temp_max"] == 27.0
+    assert len(rep["care_tips"]) == 3
+    assert rep["live_comparison"]["status"] in ("OPTIMO", "ATENCION", "CRITICO")
+
+    bad_prof = client.post(
+        "/api/v1/services/home-tower/profile",
+        json={"especie": "Albahaca", "temp_min": 28.0, "temp_max": 20.0, "humidity_min": 60.0, "humidity_max": 80.0},
+    )
+    assert bad_prof.status_code == 400
+
+    apply_res = client.post("/api/v1/services/home-tower/profile", json=rep["recommended_params"])
+    assert apply_res.status_code == 200
+    assert apply_res.json()["profile"]["especie"] == "Albahaca"
+    assert apply_res.json()["recirculation"]["duration_minutes"] == 12
+
+    st_res = client.get("/api/v1/services/home-tower/status")
+    assert st_res.status_code == 200
+    assert st_res.json()["tower_info"]["crop"] == "Albahaca"
+    assert st_res.json()["profile"]["temp_optima_max"] == 27.0
+
+
+
