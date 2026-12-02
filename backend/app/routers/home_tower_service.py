@@ -281,16 +281,20 @@ async def _home_tower_scheduler_loop() -> None:
     while True:
         try:
             await asyncio.sleep(0.5)
+            if not _home_cycle_runtime["enabled"] and _home_cycle_runtime.get("auto_off_at") is None:
+                continue
+
             now_m = time.monotonic()
-            state = db.load_module_state(MODULE_ID)
+            state = await asyncio.to_thread(db.load_module_state, MODULE_ID)
             level = float(state["reservoir_level_percent"])
 
             if level < float(HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]) and (
                 state["pump_active"] or _home_cycle_runtime.get("auto_off_at") is not None
             ):
                 _home_cycle_runtime["auto_off_at"] = None
-                apply_actuator_command_persistent(
-                    MODULE_ID, "bomba_agua", "OFF", 0, "SEGURIDAD_CAVITACION", enforce_cavitation_lock=False
+                await asyncio.to_thread(
+                    apply_actuator_command_persistent,
+                    MODULE_ID, "bomba_agua", "OFF", 0, "SEGURIDAD_CAVITACION", enforce_cavitation_lock=False,
                 )
                 mqtt_bridge.publish_actuator_command("bomba_agua", "OFF", 0)
                 _home_cycle_runtime["last_event"] = f"Corte automático por nivel crítico ({level:.1f}% < 20%)."
@@ -299,8 +303,9 @@ async def _home_tower_scheduler_loop() -> None:
             auto_off = _home_cycle_runtime.get("auto_off_at")
             if auto_off is not None and now_m >= auto_off:
                 _home_cycle_runtime["auto_off_at"] = None
-                apply_actuator_command_persistent(
-                    MODULE_ID, "bomba_agua", "OFF", 0, "CICLO_FIN_PULSO", enforce_cavitation_lock=False
+                await asyncio.to_thread(
+                    apply_actuator_command_persistent,
+                    MODULE_ID, "bomba_agua", "OFF", 0, "CICLO_FIN_PULSO", enforce_cavitation_lock=False,
                 )
                 mqtt_bridge.publish_actuator_command("bomba_agua", "OFF", 0)
                 _home_cycle_runtime["last_event"] = "Pulso completado: bomba apagada en espera del próximo ciclo."
@@ -311,8 +316,9 @@ async def _home_tower_scheduler_loop() -> None:
                     dur = int(_home_cycle_runtime["duration_seconds"])
                     itv = int(_home_cycle_runtime["interval_seconds"])
                     if level >= float(HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]):
-                        apply_actuator_command_persistent(
-                            MODULE_ID, "bomba_agua", "ON", dur, "CICLO_AUTOMATICO", enforce_cavitation_lock=True
+                        await asyncio.to_thread(
+                            apply_actuator_command_persistent,
+                            MODULE_ID, "bomba_agua", "ON", dur, "CICLO_AUTOMATICO", enforce_cavitation_lock=True,
                         )
                         mqtt_bridge.publish_actuator_command("bomba_agua", "ON", dur)
                         _home_cycle_runtime["auto_off_at"] = now_m + dur
@@ -450,7 +456,7 @@ def apply_actuator_command_persistent(
 # ==============================================================================
 
 @router.get("/status")
-async def get_home_tower_status():
+def get_home_tower_status():
     """Retorna el estado integral persistido de la mini torre domiciliaria."""
     data = get_home_tower_dashboard_data()
     st = data["state"]
@@ -500,7 +506,7 @@ async def get_home_tower_status():
 
 
 @router.post("/recirculation")
-async def update_recirculation_params(data: RecirculationUpdate):
+def update_recirculation_params(data: RecirculationUpdate):
     """Configura y persiste los ciclos periódicos de recirculación en SQLite."""
     saved = db.save_schedule(
         MODULE_ID,
@@ -518,7 +524,7 @@ async def update_recirculation_params(data: RecirculationUpdate):
 
 
 @router.post("/actuators/command")
-async def execute_actuator_command(cmd: ActuatorCommandInput):
+def execute_actuator_command(cmd: ActuatorCommandInput):
     """Envía comando a los actuadores físicos de la mini torre con protección anti-cavitación."""
     new_state = apply_actuator_command_persistent(
         module_id=MODULE_ID,
@@ -548,7 +554,7 @@ async def execute_actuator_command(cmd: ActuatorCommandInput):
 
 
 @router.post("/cycle-timer")
-async def configure_home_cycle_timer(cfg: HomeCycleTimerConfig):
+def configure_home_cycle_timer(cfg: HomeCycleTimerConfig):
     """Configura ciclo automático en segundos para encender y apagar la bomba en Celda 01."""
     if cfg.enabled and cfg.interval_seconds <= cfg.duration_seconds:
         raise HTTPException(
@@ -602,7 +608,7 @@ async def configure_home_cycle_timer(cfg: HomeCycleTimerConfig):
 
 
 @router.get("/safety-check")
-async def evaluate_safety():
+def evaluate_safety():
     """Evalúa reglas ciberfísicas deterministas sobre la mini torre."""
     state = db.load_module_state(MODULE_ID)
     prof = get_active_home_tower_profile()
@@ -773,7 +779,7 @@ def _build_live_comparison(state: Dict[str, Any], params: Dict[str, Any]) -> Dic
 
 
 @router.get("/history")
-async def get_home_tower_history(limit: int = 12):
+def get_home_tower_history(limit: int = 12):
     """Retorna lecturas históricas recientes de la Celda 01 para gráfica de tendencia."""
     records = db.get_telemetry_history(limit=limit, module_id=MODULE_ID)
     return {
@@ -784,7 +790,7 @@ async def get_home_tower_history(limit: int = 12):
 
 
 @router.get("/crops")
-async def list_supported_crops():
+def list_supported_crops():
     """Retorna catálogo de cultivos cerrados y el perfil activo actual."""
     return {
         "active_profile": get_active_home_tower_profile(),
@@ -797,7 +803,7 @@ async def generate_crop_ai_report(req: CropReportRequest):
     """Genera un informe agronómico estructurado para el cultivo seleccionado usando IA/Web y lecturas reales."""
     crop_name = req.crop_name.strip()
     baseline = _find_catalog_crop(crop_name)
-    state = db.load_module_state(MODULE_ID)
+    state = await asyncio.to_thread(db.load_module_state, MODULE_ID)
 
     llm_data, token_usage = await _try_deepseek_report(crop_name, state, baseline)
     source_label = "DeepSeek IA + Telemetría en Vivo"
@@ -860,7 +866,7 @@ async def generate_crop_ai_report(req: CropReportRequest):
 
 
 @router.post("/profile")
-async def apply_crop_profile(req: ApplyCropProfileRequest):
+def apply_crop_profile(req: ApplyCropProfileRequest):
     """Aplica y persiste en SQLite los parámetros óptimos sugeridos para el cultivo seleccionado."""
     if req.temp_min >= req.temp_max:
         raise HTTPException(status_code=400, detail="La temperatura mínima debe ser menor que la máxima.")
