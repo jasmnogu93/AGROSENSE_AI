@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,7 +22,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -54,6 +58,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS_NAME = "ASAI_PREFS";
     private static final String KEY_SERVER_URL = "server_url";
     private static final String DEFAULT_SERVER_URL = "http://192.168.43.1:8000";
+    private static final String PERM_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final int REQ_LOCAL_NETWORK = 101;
 
     private TextView txtTemperature, txtHumidity, txtExteriorEnv, txtWaterLevel, txtVpd;
     private TextView txtMqttStatus, txtActuatorStatus, txtActiveCrop, txtAiReportResult, txtChatAnswer;
@@ -75,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
     private final Handler reconnectHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService httpExecutor = Executors.newSingleThreadExecutor();
     private boolean isDestroyedFlag = false;
+    private boolean lowWaterAlertShown = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -117,6 +124,7 @@ public class MainActivity extends AppCompatActivity {
 
         setupCropSpinner();
         setupServerConfig();
+        ensureLocalNetworkPermission();
         setupControlButtons();
         setupAiControls();
         connectToMqtt();
@@ -211,6 +219,31 @@ public class MainActivity extends AppCompatActivity {
         btnSendChat.setOnClickListener(v -> sendChatQuestion());
     }
 
+    private boolean hasLocalNetworkPermission() {
+        if (Build.VERSION.SDK_INT < 37) {
+            return true;
+        }
+        return ContextCompat.checkSelfPermission(this, PERM_LOCAL_NETWORK)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void ensureLocalNetworkPermission() {
+        if (!hasLocalNetworkPermission()) {
+            ActivityCompat.requestPermissions(this, new String[]{PERM_LOCAL_NETWORK}, REQ_LOCAL_NETWORK);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOCAL_NETWORK
+                && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Permiso de red local concedido", Toast.LENGTH_SHORT).show();
+            fetchActiveProfileFromServer();
+        }
+    }
+
     private void fetchActiveProfileFromServer() {
         final String baseUrl = getServerUrl();
         httpExecutor.execute(() -> {
@@ -224,13 +257,18 @@ public class MainActivity extends AppCompatActivity {
                         runOnUiThread(() -> txtActiveCrop.setText("Cultivo Activo: " + crop));
                     }
                 }
-            } catch (Exception ignored) {
-                // Silencioso si el servidor PC aún no está conectado por Wi-Fi
+            } catch (Exception e) {
+                Log.w("ASAI_HTTP", "fetchActiveProfileFromServer fallo: " + e.getMessage());
             }
         });
     }
 
     private void generateCropReport() {
+        if (!hasLocalNetworkPermission()) {
+            ensureLocalNetworkPermission();
+            Toast.makeText(this, "Concede permiso de red local y vuelve a intentar", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String custom = edtCustomCrop.getText().toString().trim();
         String cropName = custom.isEmpty() ? String.valueOf(spinnerCrop.getSelectedItem()) : custom;
         final String baseUrl = getServerUrl();
@@ -325,6 +363,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendChatQuestion() {
+        if (!hasLocalNetworkPermission()) {
+            ensureLocalNetworkPermission();
+            Toast.makeText(this, "Concede permiso de red local y vuelve a intentar", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String q = edtChatQuestion.getText().toString().trim();
         if (q.isEmpty()) return;
         final String baseUrl = getServerUrl();
@@ -369,8 +412,8 @@ public class MainActivity extends AppCompatActivity {
         URL url = new URL(urlStr);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod(method);
-        conn.setConnectTimeout(5000);
-        conn.setReadTimeout(20000);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(25000);
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
         if (jsonBody != null) {
@@ -578,11 +621,16 @@ public class MainActivity extends AppCompatActivity {
                 updateActuatorLabel();
             }
             if ("ESTANQUE_BAJO".equals(alert)) {
-                Toast.makeText(
-                        MainActivity.this,
-                        "Alerta crítica: Estanque bajo (<20%)",
-                        Toast.LENGTH_SHORT
-                ).show();
+                if (!lowWaterAlertShown) {
+                    lowWaterAlertShown = true;
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Alerta crítica: Estanque bajo (<20%)",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            } else if ("NORMAL".equals(alert)) {
+                lowWaterAlertShown = false;
             }
         }
     };
