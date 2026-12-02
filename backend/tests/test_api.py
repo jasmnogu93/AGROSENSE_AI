@@ -315,6 +315,19 @@ def test_supabase_rest_adapter_roundtrip_mocked(client, monkeypatch):
                 "servo_angulo": 0,
                 "origen_dato": "SUPABASE_TEST",
             }]
+        if table == "estado_modulo" and method == "GET":
+            return [{
+                "modulo_id": "celda-01",
+                "temp_ambiente": 31.1,
+                "humedad_ambiente": 32.3,
+                "presion_hpa": 1004.9,
+                "nivel_estanque": 0.0,
+                "dpv_kpa": 3.06,
+                "bomba_encendida": False,
+                "servo_angulo": 0,
+                "pasos_motor_acumulados": 0,
+                "actualizado_en": "2026-12-02T19:15:00+00:00",
+            }]
         return []
 
     monkeypatch.setattr(settings, "SUPABASE_URL", "https://example.supabase.co")
@@ -335,6 +348,10 @@ def test_supabase_rest_adapter_roundtrip_mocked(client, monkeypatch):
     assert len(hist) == 1
     assert hist[0]["origen_dato"] == "SUPABASE_TEST"
     assert any(c[0] == "GET" and c[1] == "telemetria_historica" for c in calls)
+
+    st = db.load_module_state("celda-01")
+    assert st["reservoir_level_percent"] == 0.0
+    assert st["barometric_pressure_hpa"] == 1004.9
 
 
 def test_field_wokwi_pump_and_demo_cycle(client, monkeypatch):

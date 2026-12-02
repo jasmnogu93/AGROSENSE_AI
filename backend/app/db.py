@@ -387,18 +387,18 @@ def load_module_state(module_id: str) -> Dict[str, Any]:
             if not rows:
                 return _default_module_state(module_id)
             row = rows[0]
-            temp = float(row["temp_ambiente"])
-            hum = float(row["humedad_ambiente"])
+            temp = float(row["temp_ambiente"]) if row.get("temp_ambiente") is not None else 21.8
+            hum = float(row["humedad_ambiente"]) if row.get("humedad_ambiente") is not None else 62.4
             return {
                 "module_id": row["modulo_id"],
                 "air_temperature": temp,
                 "air_humidity": hum,
-                "barometric_pressure_hpa": float(row.get("presion_hpa") or 1013.25),
-                "reservoir_level_percent": float(row.get("nivel_estanque") or 85.0),
+                "barometric_pressure_hpa": float(row["presion_hpa"]) if row.get("presion_hpa") is not None else 1013.25,
+                "reservoir_level_percent": float(row["nivel_estanque"]) if row.get("nivel_estanque") is not None else 85.0,
                 "vpd_kpa": float(row["dpv_kpa"]) if row.get("dpv_kpa") is not None else calculate_vpd(temp, hum),
                 "pump_active": bool(row.get("bomba_encendida")),
-                "vent_servo_angle": int(row.get("servo_angulo") or 0),
-                "stepper_dosing_steps": int(row.get("pasos_motor_acumulados") or 0),
+                "vent_servo_angle": int(row["servo_angulo"]) if row.get("servo_angulo") is not None else 0,
+                "stepper_dosing_steps": int(row["pasos_motor_acumulados"]) if row.get("pasos_motor_acumulados") is not None else 0,
                 "soil_humidity_pct": float(row["humedad_sustrato"]) if row.get("humedad_sustrato") is not None else None,
                 "ext_temperature": float(row["ext_temp_ambiente"]) if row.get("ext_temp_ambiente") is not None else None,
                 "ext_humidity": float(row["ext_humedad_ambiente"]) if row.get("ext_humedad_ambiente") is not None else None,
