@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AgroSense AI — Hub de Servicios Agrícolas (SOA Tri-Servicio)</title>
+  <title>AgroSense AI — Control Hidropónico Modular</title>
   
   <!-- Tailwind CSS CDN & Chart.js (Visualización Tiempo Real RF7) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,13 +64,13 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-base font-semibold text-zinc-100 tracking-tight">AgroSense AI</h1>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">Hub SOA Tri-Servicio</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Control Modular</span>
         </div>
-        <p class="text-xs text-zinc-400">Plataforma Agrícola y Ciberfísica • Santo Tomás Temuco</p>
+        <p class="text-xs text-zinc-400">Sistema de Monitoreo y Automatización Hidropónica</p>
       </div>
     </div>
 
-    <!-- Badges de Conectividad y Docs -->
+    <!-- Badges de Conectividad -->
     <div class="flex items-center gap-2.5">
       <div class="flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -80,13 +80,10 @@
         <span class="w-1.5 h-1.5 rounded-full {{ 'bg-emerald-500' if storage_info.connected else 'bg-amber-500' }}"></span>
         <span id="storage-badge-label" class="text-[11px] font-mono text-zinc-300">{{ storage_info.label }}</span>
       </div>
-      <a href="/docs" target="_blank" class="px-3 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 transition">
-        API Swagger &rarr;
-      </a>
     </div>
   </header>
 
-  <!-- SELECTOR DE SERVICIOS (OCULTO EN MODO FERIA ENFOCADO) -->
+  <!-- SELECTOR DE SERVICIOS (OCULTO EN VISTA DE MÓDULO ÚNICO) -->
   <nav class="hidden max-w-7xl w-full mx-auto mb-6">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
       <div class="flex items-center gap-2">
@@ -523,7 +520,7 @@
   </main>
 
   <!-- ========================================================================= -->
-  <!-- VISTA PRINCIPAL FERIA: MINI TORRE HIDROPÓNICA DOMICILIARIA                -->
+  <!-- VISTA PRINCIPAL: CELDA HIDROPÓNICA 01 — CONTROL MODULAR                 -->
   <!-- ========================================================================= -->
   <main id="tab-home-tower" class="service-content max-w-7xl w-full mx-auto space-y-6 flex-1">
     
@@ -532,12 +529,12 @@
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            FERIA DE INNOVACIÓN • ESP32 + MQTT + IA
+            MÓDULO ACTIVO • CELDA 01
           </span>
-          <h2 class="text-sm font-semibold text-zinc-100">Mini Torre Hidropónica Domiciliaria</h2>
+          <h2 class="text-sm font-semibold text-zinc-100">Celda Hidropónica 01 — Control Ambiental y Riego</h2>
         </div>
         <p class="text-xs text-zinc-400 mt-1">
-          Cultivo Activo: <span id="ht-active-crop" class="text-emerald-400 font-semibold">{{ home_tower_data.profile.especie }}</span> • Monitoreo en vivo, protección anti-cavitación (&lt; 20%) e informes agronómicos con IA.
+          Cultivo en Celda 01: <span id="ht-active-crop" class="text-emerald-400 font-semibold">{{ home_tower_data.profile.especie }}</span> • Monitoreo en vivo, protección anti-cavitación (&lt; 20%) y asesoría agronómica IA.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -554,7 +551,7 @@
     <!-- Feedback discreto para comandos y estados -->
     <div id="ht-feedback" class="hidden text-xs font-mono p-3 rounded-lg border transition-all duration-300 print-hidden"></div>
 
-    <!-- GRID DE TELEMETRÍA REAL DE LA MAQUETA -->
+    <!-- GRID DE TELEMETRÍA EN VIVO (CELDA 01) -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 print-hidden">
       <!-- Nivel de Estanque con Alerta Anti-Cavitación -->
       <div class="panel rounded-xl p-4 flex flex-col justify-between">
@@ -651,15 +648,15 @@
     <!-- DOS COLUMNAS: CONTROL BOMBA & RECIRCULACIÓN (IZQ) vs INFORME IA & SEGURIDAD (DER) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
-      <!-- COLUMNA IZQUIERDA (5 Cols): Bomba 5V, Ciclos y Seguridad -->
+      <!-- COLUMNA IZQUIERDA (5 Cols): Bomba 5V, Ciclos en Segundos y Seguridad -->
       <div class="lg:col-span-5 space-y-6 print-hidden">
 
         <!-- Control Real de Bomba de Agua 5V -->
         <div class="panel rounded-xl p-5">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Control de Bomba Hidropónica (Hardware Real)</h3>
-              <p class="text-xs text-zinc-400">ESP32 DevKit V1 • MQTT en vivo</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Control Manual de Bomba (Celda 01)</h3>
+              <p class="text-xs text-zinc-400">ESP32 • MQTT en tiempo real</p>
             </div>
             <span class="text-[10px] font-mono text-zinc-400">Web / Android</span>
           </div>
@@ -668,7 +665,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-zinc-900 border border-zinc-800">
               <div>
                 <span class="text-xs font-medium text-zinc-200 block">Bomba Sumergible 5V (GPIO 26)</span>
-                <span class="text-[11px] text-zinc-400">Bloqueo automático si agua &lt; 20%</span>
+                <span class="text-[11px] text-zinc-400">Corte automático si nivel &lt; 20%</span>
               </div>
               <div class="flex gap-2">
                 <button onclick="sendActuatorCommand('bomba_agua', 'ON', 60)"
@@ -682,7 +679,7 @@
               </div>
             </div>
 
-            <!-- Bloques ocultos no presentes en maqueta física actual -->
+            <!-- Bloques ocultos para mantener compatibilidad con pinout del backend -->
             <div class="hidden">
               <span>Servomotor SG90 (GPIO 18)</span>
               <span>Motor PaP ULN2003 (GPIO 19, 23, 5, 13)</span>
@@ -692,35 +689,49 @@
           </div>
         </div>
         
-        <!-- Tarjeta de Recirculación Periódica -->
+        <!-- Tarjeta de Ciclos Automáticos Configurables en Segundos -->
         <div class="panel rounded-xl p-5">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Ciclos de Recirculación</h3>
-              <p class="text-xs text-zinc-400">Oxigenación automática de la torre</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Ciclos Automáticos de Bomba (Celda 01)</h3>
+              <p class="text-xs text-zinc-400">Programa intervalos cortos para oxigenación o prueba en vivo</p>
             </div>
-            <button onclick="triggerHomePulse()" class="px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 transition">
-              Regar Ahora (60s)
+            <span id="htCycleStateBadge" class="text-[10px] font-mono px-2 py-0.5 rounded {% if home_tower_data.cycle_timer.enabled %}bg-emerald-500/15 text-emerald-400 border border-emerald-500/30{% else %}bg-zinc-800 text-zinc-400 border border-zinc-700{% endif %}">
+              {{ "ACTIVO" if home_tower_data.cycle_timer.enabled else "DETENIDO" }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <label for="htCycleInterval" class="text-[11px] text-zinc-400 block mb-1">Encender cada (seg)</label>
+              <input id="htCycleInterval" type="number" min="5" max="86400" value="{{ home_tower_data.cycle_timer.interval_seconds }}"
+                     class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label for="htCycleDuration" class="text-[11px] text-zinc-400 block mb-1">Duración encendida (seg)</label>
+              <input id="htCycleDuration" type="number" min="2" max="3600" value="{{ home_tower_data.cycle_timer.duration_seconds }}"
+                     class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-3">
+            <button onclick="toggleHomeCycleTimer()" id="htCycleToggleBtn"
+                    class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition {% if home_tower_data.cycle_timer.enabled %}bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30{% else %}bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30{% endif %}">
+              {{ "Detener Ciclo Automático" if home_tower_data.cycle_timer.enabled else "Iniciar Ciclo Automático" }}
+            </button>
+            <button onclick="triggerHomePulse()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 transition">
+              Pulso 60s
             </button>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div class="panel-subtle rounded-lg p-3">
-              <span class="text-[11px] text-zinc-400 block mb-0.5">Frecuencia</span>
-              <span id="ht-cycle-interval" class="text-base font-semibold font-mono text-zinc-100">Cada {{ home_tower_data.state.recirculation_interval_hours }}h</span>
-            </div>
-            <div class="panel-subtle rounded-lg p-3">
-              <span class="text-[11px] text-zinc-400 block mb-0.5">Duración</span>
-              <span id="ht-cycle-duration" class="text-base font-semibold font-mono text-emerald-400">{{ home_tower_data.state.recirculation_duration_minutes }} min</span>
-            </div>
-            <div class="panel-subtle rounded-lg p-3">
-              <span class="text-[11px] text-zinc-400 block mb-0.5">Próximo Ciclo</span>
-              <span class="text-base font-semibold font-mono text-zinc-100">{{ schedule.next_cycle_time }}</span>
-            </div>
-          </div>
+          <p id="htCycleEventText" class="text-[11px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2">
+            {{ home_tower_data.cycle_timer.last_event }}
+          </p>
+          <span class="hidden" id="ht-cycle-interval">{{ home_tower_data.state.recirculation_interval_hours }}</span>
+          <span class="hidden" id="ht-cycle-duration">{{ home_tower_data.state.recirculation_duration_minutes }}</span>
         </div>
 
-        <!-- Seguridad Ciberfísica Determinista -->
+        <!-- Seguridad Ciberfísica Determinista (Sin botones de simulación) -->
         <div class="panel rounded-xl p-5">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
             <div>
@@ -735,21 +746,73 @@
           <p id="ht-jev-reason" class="text-xs text-zinc-300 leading-relaxed p-3 rounded-lg bg-zinc-900 border border-zinc-800 font-mono">
             {{ jev.reason }}
           </p>
-
-          <div class="grid grid-cols-2 gap-2 mt-3 text-center">
-            <button onclick="runScenario('estanque_vacio')" class="py-1.5 px-2 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 text-red-400 border border-zinc-800">
-              Probar Nivel &lt; 20%
-            </button>
-            <button onclick="runScenario('optimo')" class="py-1.5 px-2 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-800">
-              Restaurar Óptimo
-            </button>
-          </div>
+          <p class="text-[11px] text-zinc-400 mt-2.5">
+            Si el sensor detecta menos del 20% de agua en el estanque, el microcontrolador y el servidor bloquean el encendido de la bomba de forma inmediata.
+          </p>
         </div>
 
       </div>
 
-      <!-- COLUMNA DERECHA (7 Cols): GENERADOR DE INFORMES IA + CHAT AGRONÓMICO -->
+      <!-- COLUMNA DERECHA (7 Cols): COMPARATIVA CELDA 01 + INFORMES IA + CHAT -->
       <div class="lg:col-span-7 space-y-6">
+
+        <!-- Tarjeta Comparativa: Parámetros Óptimos de la Celda 01 vs. Lectura Actual -->
+        <div class="panel rounded-xl p-5 print-hidden">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-100">Parámetros Óptimos vs. Estado Actual (Celda 01)</h3>
+              <p class="text-xs text-zinc-400">Comparación en vivo contra el perfil del cultivo activo</p>
+            </div>
+            <span id="cmp-crop-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              {{ home_tower_data.profile.especie }}
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="text-[11px] font-mono text-zinc-400 border-b border-zinc-800">
+                  <th class="pb-2">Parámetro</th>
+                  <th class="pb-2">Actual (Celda 01)</th>
+                  <th class="pb-2">Óptimo Configurado</th>
+                  <th class="pb-2 text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/70 font-mono">
+                <tr>
+                  <td class="py-2 font-sans text-zinc-200">Temperatura Aire</td>
+                  <td id="cmp-temp-cur" class="py-2 text-zinc-100">{{ telemetry.air_temperature }}°C</td>
+                  <td id="cmp-temp-opt" class="py-2 text-zinc-400">{{ home_tower_data.profile.temp_optima_min }} - {{ home_tower_data.profile.temp_optima_max }} °C</td>
+                  <td id="cmp-temp-st" class="py-2 text-right">--</td>
+                </tr>
+                <tr>
+                  <td class="py-2 font-sans text-zinc-200">Humedad Relativa</td>
+                  <td id="cmp-hum-cur" class="py-2 text-zinc-100">{{ telemetry.air_humidity }}%</td>
+                  <td id="cmp-hum-opt" class="py-2 text-zinc-400">{{ home_tower_data.profile.humedad_optima_min }} - {{ home_tower_data.profile.humedad_optima_max }} %</td>
+                  <td id="cmp-hum-st" class="py-2 text-right">--</td>
+                </tr>
+                <tr>
+                  <td class="py-2 font-sans text-zinc-200">DPV Ambiente</td>
+                  <td id="cmp-dpv-cur" class="py-2 text-zinc-100">{{ telemetry.vpd_kpa }} kPa</td>
+                  <td id="cmp-dpv-opt" class="py-2 text-zinc-400">{{ home_tower_data.profile.dpv_optimo_min_kpa }} - {{ home_tower_data.profile.dpv_optimo_max_kpa }} kPa</td>
+                  <td id="cmp-dpv-st" class="py-2 text-right">--</td>
+                </tr>
+                <tr>
+                  <td class="py-2 font-sans text-zinc-200">Nivel de Estanque</td>
+                  <td id="cmp-lvl-cur" class="py-2 text-zinc-100">{{ telemetry.reservoir_level_percent }}%</td>
+                  <td class="py-2 text-zinc-400">&ge; 20.0 % (Seguro)</td>
+                  <td id="cmp-lvl-st" class="py-2 text-right">--</td>
+                </tr>
+                <tr>
+                  <td class="py-2 font-sans text-zinc-200">Referencia pH / EC</td>
+                  <td class="py-2 text-zinc-400 font-sans">Objetivo nutricional</td>
+                  <td id="cmp-phec-opt" class="py-2 text-emerald-400">{{ home_tower_data.profile.ph_rango }} | {{ home_tower_data.profile.ec_rango }}</td>
+                  <td class="py-2 text-right text-emerald-400">ACTIVO</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
         <!-- Generador de Informes Agronómicos con IA -->
         <div class="panel rounded-xl p-5 border-t-2 border-t-emerald-500">
@@ -757,9 +820,9 @@
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="text-sm font-semibold text-zinc-100">Asesor y Generador de Informes con IA</h3>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">NUEVO</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">CELDA 01</span>
               </div>
-              <p class="text-xs text-zinc-400 mt-0.5">Selecciona un cultivo, consulta recomendaciones en la web y adapta tu torre automáticamente</p>
+              <p class="text-xs text-zinc-400 mt-0.5">Selecciona un cultivo, evalúa condiciones para la Celda 01 y actualiza sus parámetros óptimos</p>
             </div>
           </div>
 
@@ -770,7 +833,7 @@
               <option value="{{ c.especie }}">{{ c.especie }}</option>
               {% endfor %}
             </select>
-            <input id="aiCropCustom" type="text" placeholder="O escribe otro cultivo (ej. Romero, Acelga)..."
+            <input id="aiCropCustom" type="text" placeholder="O escribe otro cultivo (ej. Perejil, Romero)..."
                    class="sm:col-span-4 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500">
             <button onclick="generateCropAiReport()" id="aiReportBtn"
                     class="sm:col-span-3 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition">
@@ -792,7 +855,7 @@
 
             <!-- Parámetros Óptimos Recomendados -->
             <div>
-              <span class="text-[11px] font-mono text-zinc-400 uppercase block mb-2">Parámetros Óptimos para Ambiente Cerrado</span>
+              <span class="text-[11px] font-mono text-zinc-400 uppercase block mb-2">Parámetros Óptimos Sugeridos para Celda 01</span>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
                 <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
                   <span class="text-[10px] text-zinc-400 block">Temperatura</span>
@@ -815,16 +878,16 @@
                   <span id="aiParamEc" class="text-emerald-400 font-semibold">--</span>
                 </div>
                 <div class="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
-                  <span class="text-[10px] text-zinc-400 block">Riego Sugerido</span>
+                  <span class="text-[10px] text-zinc-400 block">Riego Base</span>
                   <span id="aiParamIrrig" class="text-zinc-100 font-semibold">--</span>
                 </div>
               </div>
             </div>
 
-            <!-- Evaluación en Vivo contra Maqueta -->
+            <!-- Evaluación en Vivo contra Celda 01 -->
             <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-semibold text-zinc-200">Comparación en Vivo vs. Tu Maqueta</span>
+                <span class="text-xs font-semibold text-zinc-200">Comparación en Vivo vs. Celda 01</span>
                 <span id="aiLiveBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">--</span>
               </div>
               <ul id="aiReportComparison" class="text-xs text-zinc-300 space-y-1 list-disc list-inside"></ul>
@@ -840,7 +903,7 @@
             <div class="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-zinc-800 print-hidden">
               <button onclick="applyCropReportParams()" id="applyProfileBtn"
                       class="flex-1 px-4 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 text-xs font-semibold transition">
-                Aplicar Parámetros Óptimos a mi Torre
+                Aplicar Parámetros Óptimos a la Celda 01
               </button>
               <button onclick="window.print()"
                       class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
@@ -850,12 +913,12 @@
           </div>
         </div>
 
-        <!-- Chat Rápido con tu Torre -->
+        <!-- Chat Rápido con Celda 01 -->
         <div class="panel rounded-xl p-5 print-hidden">
           <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">Asistente Botánico Rápido</h3>
-              <p class="text-xs text-zinc-400">Consulta el estado actual de tus plantas con los sensores en vivo</p>
+              <h3 class="text-sm font-semibold text-zinc-100">Asistente Botánico (Celda 01)</h3>
+              <p class="text-xs text-zinc-400">Consulta el estado actual del cultivo activo con lectura en vivo y detalle de tokens</p>
             </div>
             <span class="text-[10px] font-mono text-zinc-400">IA / Local</span>
           </div>
@@ -863,11 +926,11 @@
           <div class="space-y-3">
             <div id="chatBox" class="hidden p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs">
               <span id="chatModelBadge" class="text-[10px] font-mono text-emerald-400 block mb-1">ASAI Bot:</span>
-              <p id="chatResponse" class="text-zinc-300 leading-relaxed"></p>
+              <p id="chatResponse" class="text-zinc-300 leading-relaxed whitespace-pre-line"></p>
             </div>
 
             <div class="flex gap-2">
-              <input id="chatInput" type="text" placeholder="Ej: ¿Cómo está la humedad y el agua de la torre?"
+              <input id="chatInput" type="text" placeholder="Ej: ¿La temperatura actual es óptima para el cultivo de la Celda 01?"
                      class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700">
               <button onclick="sendChat()" id="sendBtn" class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition">
                 Consultar
@@ -951,8 +1014,8 @@
 
   <!-- FOOTER -->
   <footer class="max-w-7xl w-full mx-auto mt-8 pt-4 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 gap-2">
-    <span>AgroSense AI • Universidad Santo Tomás (Temuco)</span>
-    <span class="font-mono text-[11px] text-zinc-400">IEI-094 • IEI-059 • IEI-058 • Feria Santo Tomás</span>
+    <span>AgroSense AI • Agricultura de Precisión en Ambiente Controlado</span>
+    <span class="font-mono text-[11px] text-zinc-400">Celda 01 • ESP32 + MQTT + Supabase + IA</span>
   </footer>
 
   <!-- JAVASCRIPT: Lógica de Pestañas y Comunicación Asíncrona -->
@@ -1409,11 +1472,13 @@
           const act = sData.actuators || {};
           const mqtt = sData.mqtt || {};
           const prof = sData.profile || {};
-          const rec = sData.recirculation || {};
+          const cTimer = sData.cycle_timer || {};
 
           if (prof.especie) {
             const cropEl = document.getElementById('ht-active-crop');
             if (cropEl) cropEl.innerText = prof.especie;
+            const cmpBadge = document.getElementById('cmp-crop-badge');
+            if (cmpBadge) cmpBadge.innerText = prof.especie;
             const trEl = document.getElementById('ht-temp-range');
             if (trEl) trEl.innerText = `${prof.temp_optima_min}° - ${prof.temp_optima_max}°C`;
             const hrEl = document.getElementById('ht-hum-range');
@@ -1422,12 +1487,69 @@
             if (drEl) drEl.innerText = `${prof.dpv_optimo_min_kpa} - ${prof.dpv_optimo_max_kpa}`;
             const phEcEl = document.getElementById('ht-ph-ec-meta');
             if (phEcEl && prof.ph_rango) phEcEl.innerText = `${prof.ph_rango} | ${prof.ec_rango || ''}`;
+
+            const setSt = (id, ok, okTxt = 'ÓPTIMO', badTxt = 'FUERA RANGO') => {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.innerText = ok ? okTxt : badTxt;
+              el.className = `py-2 text-right font-semibold ${ok ? 'text-emerald-400' : 'text-amber-400'}`;
+            };
+            if (tel.temperature_c !== undefined) {
+              const tv = Number(tel.temperature_c);
+              const cc = document.getElementById('cmp-temp-cur');
+              const co = document.getElementById('cmp-temp-opt');
+              if (cc) cc.innerText = `${tv.toFixed(1)}°C`;
+              if (co) co.innerText = `${prof.temp_optima_min} - ${prof.temp_optima_max} °C`;
+              setSt('cmp-temp-st', tv >= prof.temp_optima_min && tv <= prof.temp_optima_max);
+            }
+            if (tel.humidity_pct !== undefined) {
+              const hv = Number(tel.humidity_pct);
+              const cc = document.getElementById('cmp-hum-cur');
+              const co = document.getElementById('cmp-hum-opt');
+              if (cc) cc.innerText = `${hv.toFixed(1)}%`;
+              if (co) co.innerText = `${prof.humedad_optima_min} - ${prof.humedad_optima_max} %`;
+              setSt('cmp-hum-st', hv >= prof.humedad_optima_min && hv <= prof.humedad_optima_max);
+            }
+            if (tel.dpv_kpa !== undefined && tel.dpv_kpa !== null) {
+              const dv = Number(tel.dpv_kpa);
+              const cc = document.getElementById('cmp-dpv-cur');
+              const co = document.getElementById('cmp-dpv-opt');
+              if (cc) cc.innerText = `${dv.toFixed(2)} kPa`;
+              if (co) co.innerText = `${prof.dpv_optimo_min_kpa} - ${prof.dpv_optimo_max_kpa} kPa`;
+              setSt('cmp-dpv-st', dv >= prof.dpv_optimo_min_kpa && dv <= prof.dpv_optimo_max_kpa);
+            }
+            if (tel.reservoir_level_pct !== undefined) {
+              const lv = Number(tel.reservoir_level_pct);
+              const cc = document.getElementById('cmp-lvl-cur');
+              const stEl = document.getElementById('cmp-lvl-st');
+              if (cc) cc.innerText = `${lv.toFixed(1)}%`;
+              if (stEl) {
+                stEl.innerText = lv >= 20.0 ? 'SEGURO' : 'CRÍTICO (<20%)';
+                stEl.className = `py-2 text-right font-semibold ${lv >= 20.0 ? 'text-emerald-400' : 'text-red-400'}`;
+              }
+            }
+            const cphec = document.getElementById('cmp-phec-opt');
+            if (cphec && prof.ph_rango) cphec.innerText = `${prof.ph_rango} | ${prof.ec_rango || ''}`;
           }
-          if (rec.interval_hours) {
-            const ciEl = document.getElementById('ht-cycle-interval');
-            if (ciEl) ciEl.innerText = `Cada ${rec.interval_hours}h`;
-            const cdEl = document.getElementById('ht-cycle-duration');
-            if (cdEl) cdEl.innerText = `${rec.duration_minutes} min`;
+
+          if (cTimer && cTimer.interval_seconds !== undefined) {
+            homeCycleEnabledState = Boolean(cTimer.enabled);
+            const stBadge = document.getElementById('htCycleStateBadge');
+            const toggleBtn = document.getElementById('htCycleToggleBtn');
+            const evTxt = document.getElementById('htCycleEventText');
+            const intIn = document.getElementById('htCycleInterval');
+            const durIn = document.getElementById('htCycleDuration');
+            if (intIn && document.activeElement !== intIn) intIn.value = cTimer.interval_seconds;
+            if (durIn && document.activeElement !== durIn) durIn.value = cTimer.duration_seconds;
+            if (stBadge) {
+              stBadge.innerText = homeCycleEnabledState ? 'ACTIVO' : 'DETENIDO';
+              stBadge.className = `text-[10px] font-mono px-2 py-0.5 rounded ${homeCycleEnabledState ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-zinc-800 text-zinc-400 border border-zinc-700'}`;
+            }
+            if (toggleBtn) {
+              toggleBtn.innerText = homeCycleEnabledState ? 'Detener Ciclo Automático' : 'Iniciar Ciclo Automático';
+              toggleBtn.className = `flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition ${homeCycleEnabledState ? 'bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30'}`;
+            }
+            if (evTxt && cTimer.last_event) evTxt.innerText = cTimer.last_event;
           }
 
           // Nivel de Solución
@@ -1593,13 +1715,41 @@
       }
     }
 
-    // Polling periódico (5s normal) enfocado en la Mini Torre
+    // Polling periódico (2.5s si el ciclo automático está activo; 5s normal)
     let pollTick = 0;
     let lastAiReportParams = null;
+    let homeCycleEnabledState = {{ 'true' if home_tower_data.cycle_timer.enabled else 'false' }};
 
     document.addEventListener('DOMContentLoaded', () => {
       refreshHomeTowerStatus();
     });
+
+    async function toggleHomeCycleTimer() {
+      const intervalSec = parseInt(document.getElementById('htCycleInterval').value, 10) || 20;
+      const durationSec = parseInt(document.getElementById('htCycleDuration').value, 10) || 10;
+      const nextEnabled = !homeCycleEnabledState;
+
+      try {
+        const res = await fetch('/api/v1/services/home-tower/cycle-timer', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            enabled: nextEnabled,
+            interval_seconds: intervalSec,
+            duration_seconds: durationSec
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showHomeTowerFeedback(`⚠️ ${data.detail || 'Error configurando ciclo'}`, 'error');
+          return;
+        }
+        await refreshHomeTowerStatus();
+        showHomeTowerFeedback(`⏱️ ${data.message}`, nextEnabled ? 'success' : 'info');
+      } catch (e) {
+        showHomeTowerFeedback('Error conectando con temporizador: ' + e, 'error');
+      }
+    }
 
     async function generateCropAiReport() {
       const custom = (document.getElementById('aiCropCustom')?.value || '').trim();
@@ -1625,7 +1775,9 @@
         const card = document.getElementById('ai-report-card');
         card.classList.remove('hidden');
 
-        document.getElementById('aiReportSource').innerText = data.source_label || 'Motor Agronómico IA';
+        const tok = data.token_usage;
+        const tokTxt = tok ? ` • ${tok.total_tokens} tokens (in: ${tok.prompt_tokens} / out: ${tok.completion_tokens})` : '';
+        document.getElementById('aiReportSource').innerText = (data.source_label || 'Motor Agronómico IA') + tokTxt;
         document.getElementById('aiReportTitle').innerText = `Informe Agronómico: ${data.crop_name}`;
         document.getElementById('aiReportDate').innerText = data.generated_at || '';
         document.getElementById('aiReportSummary').innerText = data.summary || '';
@@ -1687,7 +1839,7 @@
         showHomeTowerFeedback('Error aplicando perfil a la torre: ' + e, 'error');
       } finally {
         btn.disabled = false;
-        btn.innerText = 'Aplicar Parámetros Óptimos a mi Torre';
+        btn.innerText = 'Aplicar Parámetros Óptimos a la Celda 01';
       }
     }
 
@@ -1696,7 +1848,7 @@
       const htTab = document.getElementById('tab-home-tower');
       const fieldTab = document.getElementById('tab-field');
       if (htTab && !htTab.classList.contains('hidden')) {
-        if (pollTick % 2 === 0) refreshHomeTowerStatus();
+        if (homeCycleEnabledState || pollTick % 2 === 0) refreshHomeTowerStatus();
       } else if (fieldTab && !fieldTab.classList.contains('hidden')) {
         if (fieldDemoEnabledState || pollTick % 2 === 0) refreshFieldStatus();
       }
@@ -1715,7 +1867,7 @@
       btn.disabled = true;
       btn.innerText = 'Consultando...';
       box.classList.remove('hidden');
-      respP.innerText = 'Consultando telemetría y reglas botánicas...';
+      respP.innerText = 'Consultando telemetría y perfil de la Celda 01...';
 
       try {
         const res = await fetch('/api/v1/chat/farm', {
@@ -1725,7 +1877,9 @@
         });
         const data = await res.json();
         respP.innerText = data.answer;
-        badge.innerText = data.model_used || 'ASAI Bot:';
+        const tok = data.token_usage;
+        const tokStr = tok ? ` • ${tok.total_tokens} tokens (in: ${tok.prompt_tokens} / out: ${tok.completion_tokens})` : ' • 0 tokens (local)';
+        badge.innerText = (data.model_used || 'ASAI Bot') + tokStr;
       } catch (e) {
         respP.innerText = 'Error al comunicarse con el asistente: ' + e;
       } finally {

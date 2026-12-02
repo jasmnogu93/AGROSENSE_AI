@@ -127,6 +127,7 @@ class FarmChatResponse(BaseModel):
     answer: str = Field(..., description="Explicación agronómica fundamentada")
     tools_consulted: List[str] = Field(default_factory=list, description="Variables analizadas (DHT11, BME, etc.)")
     model_used: str = Field(default="deepseek-chat", description="Modelo LLM de inferencia")
+    token_usage: Optional[Dict[str, int]] = Field(default=None, description="Consumo real de tokens reportado por la API")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 

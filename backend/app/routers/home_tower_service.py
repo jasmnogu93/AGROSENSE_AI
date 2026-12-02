@@ -1,14 +1,15 @@
 # ==============================================================================
-# AGROSENSE AI — SERVICIO 2: HOMETOWER SERVICE (MINI TORRES DOMICILIARIAS)
+# AGROSENSE AI — SERVICIO DE CELDA HIDROPÓNICA MODULAR (CELDA 01)
 # ==============================================================================
-# Propósito: Agricultura Urbana en Hogares — Proyecto Feria de Innovación Santo Tomás
-# Cátedras integradas: Programación Android (IEI-058) & Internet de las Cosas (IEI-059)
+# Propósito: Monitoreo y Automatización Hidropónica Modular en Tiempo Real
 # ==============================================================================
 
+import asyncio
 import json
 import re
+import time
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
 import httpx
@@ -242,13 +243,115 @@ class ApplyCropProfileRequest(BaseModel):
     duration_minutes: int = Field(default=15, ge=1, le=120)
 
 
+class HomeCycleTimerConfig(BaseModel):
+    enabled: bool = Field(..., description="Activa o detiene el ciclo automático en segundos")
+    interval_seconds: int = Field(default=20, ge=5, le=86400, description="Cada cuántos segundos encender la bomba")
+    duration_seconds: int = Field(default=10, ge=2, le=3600, description="Cuántos segundos permanece encendida")
+
+
+_home_cycle_runtime: Dict[str, Any] = {
+    "enabled": False,
+    "interval_seconds": 20,
+    "duration_seconds": 10,
+    "auto_off_at": None,
+    "next_cycle_at": None,
+    "last_event": "Ciclo automático en espera.",
+}
+_home_scheduler_task: Optional[asyncio.Task] = None
+
+
+def _get_home_cycle_status() -> Dict[str, Any]:
+    now_m = time.monotonic()
+    auto_off = _home_cycle_runtime.get("auto_off_at")
+    next_at = _home_cycle_runtime.get("next_cycle_at")
+    rem_on = max(0, int(round(auto_off - now_m))) if auto_off is not None and auto_off > now_m else 0
+    next_in = max(0, int(round(next_at - now_m))) if _home_cycle_runtime["enabled"] and next_at is not None and next_at > now_m else 0
+    return {
+        "enabled": bool(_home_cycle_runtime["enabled"]),
+        "interval_seconds": int(_home_cycle_runtime["interval_seconds"]),
+        "duration_seconds": int(_home_cycle_runtime["duration_seconds"]),
+        "remaining_on_seconds": rem_on,
+        "next_cycle_in_seconds": next_in,
+        "last_event": _home_cycle_runtime["last_event"],
+    }
+
+
+async def _home_tower_scheduler_loop() -> None:
+    """Evalúa cada 0.5 s el temporizador de recirculación en segundos de la Celda 01."""
+    while True:
+        try:
+            await asyncio.sleep(0.5)
+            now_m = time.monotonic()
+            state = db.load_module_state(MODULE_ID)
+            level = float(state["reservoir_level_percent"])
+
+            if level < float(HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]) and (
+                state["pump_active"] or _home_cycle_runtime.get("auto_off_at") is not None
+            ):
+                _home_cycle_runtime["auto_off_at"] = None
+                apply_actuator_command_persistent(
+                    MODULE_ID, "bomba_agua", "OFF", 0, "SEGURIDAD_CAVITACION", enforce_cavitation_lock=False
+                )
+                mqtt_bridge.publish_actuator_command("bomba_agua", "OFF", 0)
+                _home_cycle_runtime["last_event"] = f"Corte automático por nivel crítico ({level:.1f}% < 20%)."
+                continue
+
+            auto_off = _home_cycle_runtime.get("auto_off_at")
+            if auto_off is not None and now_m >= auto_off:
+                _home_cycle_runtime["auto_off_at"] = None
+                apply_actuator_command_persistent(
+                    MODULE_ID, "bomba_agua", "OFF", 0, "CICLO_FIN_PULSO", enforce_cavitation_lock=False
+                )
+                mqtt_bridge.publish_actuator_command("bomba_agua", "OFF", 0)
+                _home_cycle_runtime["last_event"] = "Pulso completado: bomba apagada en espera del próximo ciclo."
+
+            if _home_cycle_runtime["enabled"]:
+                next_at = _home_cycle_runtime.get("next_cycle_at")
+                if next_at is None or now_m >= next_at:
+                    dur = int(_home_cycle_runtime["duration_seconds"])
+                    itv = int(_home_cycle_runtime["interval_seconds"])
+                    if level >= float(HOME_TOWER_PROFILE["nivel_estanque_min_seguro"]):
+                        apply_actuator_command_persistent(
+                            MODULE_ID, "bomba_agua", "ON", dur, "CICLO_AUTOMATICO", enforce_cavitation_lock=True
+                        )
+                        mqtt_bridge.publish_actuator_command("bomba_agua", "ON", dur)
+                        _home_cycle_runtime["auto_off_at"] = now_m + dur
+                        _home_cycle_runtime["last_event"] = f"Bombeando {dur}s (intervalo cada {itv}s)."
+                    else:
+                        _home_cycle_runtime["last_event"] = f"Ciclo pausado por nivel bajo ({level:.1f}% < 20%)."
+                    _home_cycle_runtime["next_cycle_at"] = now_m + itv
+        except asyncio.CancelledError:
+            break
+        except Exception:
+            pass
+
+
+def start_home_tower_scheduler() -> None:
+    global _home_scheduler_task
+    if not settings.MQTT_ENABLED:
+        return
+    if _home_scheduler_task is None or _home_scheduler_task.done():
+        _home_scheduler_task = asyncio.create_task(_home_tower_scheduler_loop())
+
+
+async def stop_home_tower_scheduler() -> None:
+    global _home_scheduler_task
+    if _home_scheduler_task is not None and not _home_scheduler_task.done():
+        _home_scheduler_task.cancel()
+        try:
+            await _home_scheduler_task
+        except asyncio.CancelledError:
+            pass
+    _home_scheduler_task = None
+
+
 def get_active_home_tower_profile() -> Dict[str, Any]:
     """Obtiene el perfil activo del cultivo guardado en BD (o Frutilla por defecto)."""
     return db.load_crop_profile(MODULE_ID, HOME_TOWER_PROFILE)
 
 
 def get_home_tower_dashboard_data() -> Dict[str, Any]:
-    """Lee el estado persistido de la Mini Torre Domiciliaria para el dashboard."""
+    """Lee el estado persistido de la Celda 01 para el dashboard."""
     state = db.load_module_state(MODULE_ID)
     sched = db.load_schedule(MODULE_ID)
     prof = get_active_home_tower_profile()
@@ -257,10 +360,11 @@ def get_home_tower_dashboard_data() -> Dict[str, Any]:
     return {
         "profile": prof,
         "crop_catalog": CROP_CATALOG,
+        "cycle_timer": _get_home_cycle_status(),
         "state": {
             "module_id": MODULE_ID,
-            "name": "Mini Torre Domiciliaria ASAI (Celda 01)",
-            "location": "Hogar Urbano - Balcón / Interior Cerrado",
+            "name": "AgroSense AI — Celda 01",
+            "location": "Torre Hidropónica Modular — Celda 01",
             "air_temperature": state["air_temperature"],
             "air_humidity": state["air_humidity"],
             "barometric_pressure_hpa": state["barometric_pressure_hpa"],
@@ -357,9 +461,10 @@ async def get_home_tower_status():
     cavitacion_risk = level < min_safe
 
     return {
-        "service": "HomeTower Service (Mini Torres Domiciliarias)",
-        "project": "Feria de Innovación Santo Tomás & Android IEI-058",
+        "service": "AgroSense AI — Control Hidropónico Modular",
+        "project": "Plataforma AgroSense AI • Celda 01",
         "profile": prof,
+        "cycle_timer": _get_home_cycle_status(),
         "tower_info": {
             "module_id": st["module_id"],
             "name": st["name"],
@@ -442,6 +547,60 @@ async def execute_actuator_command(cmd: ActuatorCommandInput):
     }
 
 
+@router.post("/cycle-timer")
+async def configure_home_cycle_timer(cfg: HomeCycleTimerConfig):
+    """Configura ciclo automático en segundos para encender y apagar la bomba en Celda 01."""
+    if cfg.enabled and cfg.interval_seconds <= cfg.duration_seconds:
+        raise HTTPException(
+            status_code=400,
+            detail="El intervalo entre encendidos debe ser mayor que la duración encendida.",
+        )
+
+    _home_cycle_runtime["interval_seconds"] = cfg.interval_seconds
+    _home_cycle_runtime["duration_seconds"] = cfg.duration_seconds
+    now_m = time.monotonic()
+
+    if cfg.enabled:
+        apply_actuator_command_persistent(
+            MODULE_ID,
+            "bomba_agua",
+            "ON",
+            cfg.duration_seconds,
+            "CICLO_AUTOMATICO",
+            enforce_cavitation_lock=True,
+        )
+        mqtt_published = mqtt_bridge.publish_actuator_command("bomba_agua", "ON", cfg.duration_seconds)
+        _home_cycle_runtime["enabled"] = True
+        _home_cycle_runtime["auto_off_at"] = now_m + cfg.duration_seconds
+        _home_cycle_runtime["next_cycle_at"] = now_m + cfg.interval_seconds
+        _home_cycle_runtime["last_event"] = (
+            f"Ciclo activo: enciende {cfg.duration_seconds}s cada {cfg.interval_seconds}s."
+        )
+        msg = f"Ciclo automático iniciado: bomba encendida {cfg.duration_seconds}s cada {cfg.interval_seconds}s."
+    else:
+        _home_cycle_runtime["enabled"] = False
+        _home_cycle_runtime["auto_off_at"] = None
+        _home_cycle_runtime["next_cycle_at"] = None
+        apply_actuator_command_persistent(
+            MODULE_ID,
+            "bomba_agua",
+            "OFF",
+            0,
+            "CICLO_AUTOMATICO",
+            enforce_cavitation_lock=False,
+        )
+        mqtt_published = mqtt_bridge.publish_actuator_command("bomba_agua", "OFF", 0)
+        _home_cycle_runtime["last_event"] = "Ciclo automático detenido."
+        msg = "Ciclo automático detenido y bomba apagada."
+
+    return {
+        "status": "success",
+        "message": msg,
+        "mqtt_published": bool(mqtt_published),
+        "cycle_timer": _get_home_cycle_status(),
+    }
+
+
 @router.get("/safety-check")
 async def evaluate_safety():
     """Evalúa reglas ciberfísicas deterministas sobre la mini torre."""
@@ -521,14 +680,16 @@ async def _fetch_wikipedia_summary(query_text: str) -> Optional[str]:
     return None
 
 
-async def _try_deepseek_report(crop_name: str, state: Dict[str, Any], baseline: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+async def _try_deepseek_report(
+    crop_name: str, state: Dict[str, Any], baseline: Dict[str, Any]
+) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, int]]]:
     api_key = settings.LLM_API_KEY.strip()
     if not api_key or api_key == "tu_api_key_aqui" or api_key.startswith("dev_local_key"):
-        return None
+        return None, None
     prompt = (
-        f"Eres un agrónomo experto en cultivo indoor/hidropónico en torres cerradas. "
+        f"Eres un agrónomo experto en cultivo indoor/hidropónico para la Celda 01 de una torre modular. "
         f"Genera un JSON válido (sin markdown ni texto extra) para el cultivo '{crop_name}' considerando "
-        f"la lectura actual de la torre: temp={state['air_temperature']}C, humedad={state['air_humidity']}%, "
+        f"la lectura actual de la Celda 01: temp={state['air_temperature']}C, humedad={state['air_humidity']}%, "
         f"dpv={state['vpd_kpa']}kPa, nivel_agua={state['reservoir_level_percent']}%. "
         f"Claves exactas requeridas: summary (max 60 palabras), temp_min (float), temp_max (float), "
         f"humidity_min (float), humidity_max (float), dpv_min (float), dpv_max (float), "
@@ -544,21 +705,32 @@ async def _try_deepseek_report(crop_name: str, state: Dict[str, Any], baseline: 
                     "model": settings.LLM_MODEL_NAME,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.2,
-                    "max_tokens": 450,
+                    "max_tokens": 380,
                 },
             )
             if res.status_code != 200:
-                return None
-            content = res.json()["choices"][0]["message"]["content"].strip()
+                return None, None
+            body = res.json()
+            raw_usage = body.get("usage") or {}
+            token_usage = (
+                {
+                    "prompt_tokens": int(raw_usage.get("prompt_tokens", 0)),
+                    "completion_tokens": int(raw_usage.get("completion_tokens", 0)),
+                    "total_tokens": int(raw_usage.get("total_tokens", 0)),
+                }
+                if raw_usage
+                else None
+            )
+            content = body["choices"][0]["message"]["content"].strip()
             match = re.search(r"\{.*\}", content, re.DOTALL)
             if not match:
-                return None
+                return None, token_usage
             parsed = json.loads(match.group(0))
             if "temp_min" in parsed and "temp_max" in parsed:
-                return parsed
+                return parsed, token_usage
     except Exception:
-        return None
-    return None
+        return None, None
+    return None, None
 
 
 def _build_live_comparison(state: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
@@ -616,7 +788,7 @@ async def generate_crop_ai_report(req: CropReportRequest):
     baseline = _find_catalog_crop(crop_name)
     state = db.load_module_state(MODULE_ID)
 
-    llm_data = await _try_deepseek_report(crop_name, state, baseline)
+    llm_data, token_usage = await _try_deepseek_report(crop_name, state, baseline)
     source_label = "DeepSeek IA + Telemetría en Vivo"
     summary = baseline["summary"]
     care_tips = list(baseline["care_tips"])
@@ -659,7 +831,7 @@ async def generate_crop_ai_report(req: CropReportRequest):
         wiki_extract = await _fetch_wikipedia_summary(baseline.get("wiki_query", crop_name))
         if wiki_extract:
             source_label = "Consulta Web Botánica (Wikipedia) + Motor Agronómico ASAI"
-            summary = f"{wiki_extract}\n\nRecomendación para torre cerrada: {baseline['summary']}"
+            summary = f"{wiki_extract}\n\nRecomendación para Celda 01: {baseline['summary']}"
         else:
             source_label = "Motor Agronómico Local ASAI (Modo Offline Resiliente)"
 
@@ -667,6 +839,7 @@ async def generate_crop_ai_report(req: CropReportRequest):
     return {
         "crop_name": rec["especie"],
         "source_label": source_label,
+        "token_usage": token_usage,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "summary": summary,
         "recommended_params": rec,

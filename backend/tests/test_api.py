@@ -407,5 +407,57 @@ def test_home_tower_ai_crop_report_and_apply_profile(client, monkeypatch):
     assert st_res.json()["tower_info"]["crop"] == "Albahaca"
     assert st_res.json()["profile"]["temp_optima_max"] == 27.0
 
+    # Verifica que el chat IA tome inmediatamente el cultivo aplicado (Albahaca)
+    monkeypatch.setattr(settings, "LLM_API_KEY", "")
+    chat_res = client.post("/api/v1/chat/farm", json={"question": "¿Cómo está la temperatura?"})
+    assert chat_res.status_code == 200
+    assert "Albahaca" in chat_res.json()["answer"]
+
+
+def test_home_tower_cycle_timer_seconds_and_cavitation_guard(client, monkeypatch):
+    """Verifica ciclos automáticos en segundos (20s/10s) y bloqueo anti-cavitación <20%."""
+    sent = []
+
+    def fake_pub(target, action, parameter_value=0.0):
+        sent.append((target, action, parameter_value))
+        return True
+
+    monkeypatch.setattr(mqtt_bridge, "publish_actuator_command", fake_pub)
+
+    # 1. Intervalo <= duración debe dar 400
+    bad = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 10, "duration_seconds": 10},
+    )
+    assert bad.status_code == 400
+
+    # 2. Nivel seguro (85%) -> 20s / 10s enciende bomba y luego detiene limpio
+    client.post("/api/v1/simulate/optimo")
+    ok = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["cycle_timer"]["enabled"] is True
+    assert ok.json()["cycle_timer"]["interval_seconds"] == 20
+    assert ok.json()["cycle_timer"]["duration_seconds"] == 10
+
+    stop = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": False, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert stop.status_code == 200
+    assert stop.json()["cycle_timer"]["enabled"] is False
+    assert sent[0] == ("bomba_agua", "ON", 10)
+    assert sent[1] == ("bomba_agua", "OFF", 0)
+
+    # 3. Nivel crítico (< 20%) bloquea inicio de ciclo con HTTP 400
+    client.post("/api/v1/simulate/estanque_vacio")
+    blocked = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert blocked.status_code == 400
+
 
 
