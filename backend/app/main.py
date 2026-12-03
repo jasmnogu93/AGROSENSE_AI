@@ -25,12 +25,14 @@ from app.routers import field_service, home_tower_service, vertical_farm_service
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Ciclo de vida de FastAPI: inicia y apaga el puente MQTT y planificador de Orquídeas."""
+    """Ciclo de vida de FastAPI: inicia y apaga el puente MQTT y los planificadores."""
     mqtt_bridge.start()
     field_service.start_orchid_scheduler()
+    home_tower_service.start_home_tower_scheduler()
     try:
         yield
     finally:
+        await home_tower_service.stop_home_tower_scheduler()
         await field_service.stop_orchid_scheduler()
         mqtt_bridge.stop()
 
@@ -73,10 +75,10 @@ current_plant_profile = PlantProfile(
 
 current_module = HydroponicModule(
     id="celda-01",
-    name="Mini Torre Domiciliaria ASAI (Celda 01)",
-    location="Santo Tomás Temuco - Laboratorio IoT",
+    name="AgroSense AI — Celda 01",
+    location="Torre Hidropónica Modular — Celda 01",
     plant_profile_id=current_plant_profile.id,
-    growth_stage="FLORACION",
+    growth_stage="ACTIVA",
     active=True
 )
 
@@ -100,8 +102,17 @@ def _get_live_telemetry() -> TelemetryInput:
 
 
 def _get_live_profile() -> PlantProfile:
-    """Sincroniza el perfil de cultivo con la configuración persistida en SQLite."""
+    """Sincroniza el perfil de cultivo activo y ciclo desde SQLite para Celda 01."""
     sched = db.load_schedule(current_module.id)
+    active_prof = home_tower_service.get_active_home_tower_profile()
+    current_plant_profile.species_name = str(active_prof["especie"])
+    current_plant_profile.variety = str(active_prof.get("variedad", "Adaptada a ambiente cerrado"))
+    current_plant_profile.optimal_temp_min_c = float(active_prof["temp_optima_min"])
+    current_plant_profile.optimal_temp_max_c = float(active_prof["temp_optima_max"])
+    current_plant_profile.optimal_humidity_min = float(active_prof["humedad_optima_min"])
+    current_plant_profile.optimal_humidity_max = float(active_prof["humedad_optima_max"])
+    current_plant_profile.optimal_vpd_min_kpa = float(active_prof["dpv_optimo_min_kpa"])
+    current_plant_profile.optimal_vpd_max_kpa = float(active_prof["dpv_optimo_max_kpa"])
     current_plant_profile.recirculation_interval_hours = sched["interval_hours"]
     current_plant_profile.recirculation_cycle_minutes = sched["duration_minutes"]
     return current_plant_profile
@@ -460,25 +471,23 @@ async def chat_with_farm(request: FarmChatRequest):
     live_prof = _get_live_profile()
     live_jev = evaluate_jev_local(live_tel, live_prof)
 
-    system_prompt = f"""Eres el Asistente Agronómico Inteligente de la plataforma 'AgroSense AI'.
-Estás a cargo de la celda hidropónica piloto '{current_module.name}'.
-Responde de forma profesional, concisa, técnica y empática basándote en los datos reales del hardware y la base de datos.
+    system_prompt = f"""Eres el Asistente Agronómico de 'AgroSense AI' para la Celda 01 (torre hidropónica modular).
+Responde en español claro, directo y en texto plano legible (SIN tablas Markdown ni encabezados ## ni asteriscos **), en máximo 120 palabras, basándote en los sensores actuales de la Celda 01:
 
-DATOS DE LA BANDEJA HIDROPÓNICA:
-- Cultivo: {live_prof.species_name} ({live_prof.variety})
-- Rango óptimo Temp: {live_prof.optimal_temp_min_c}°C a {live_prof.optimal_temp_max_c}°C
+PERFIL ACTIVO DE LA CELDA 01:
+- Cultivo activo: {live_prof.species_name} ({live_prof.variety})
+- Rango óptimo Temperatura: {live_prof.optimal_temp_min_c}°C a {live_prof.optimal_temp_max_c}°C
 - Rango óptimo Humedad: {live_prof.optimal_humidity_min}% a {live_prof.optimal_humidity_max}%
 - DPV óptimo: {live_prof.optimal_vpd_min_kpa} a {live_prof.optimal_vpd_max_kpa} kPa
 
-MEDICIONES REALES EN TIEMPO REAL:
-- Temp ambiental: {live_tel.air_temperature} °C
-- Humedad aérea: {live_tel.air_humidity} %
+LECTURAS EN VIVO DE LA CELDA 01:
+- Temperatura interior: {live_tel.air_temperature} °C
+- Humedad interior: {live_tel.air_humidity} %
 - Presión barométrica: {live_tel.barometric_pressure_hpa} hPa
-- DPV: {live_tel.vpd_kpa} kPa
-- Nivel de estanque: {live_tel.reservoir_level_percent} %
+- DPV actual: {live_tel.vpd_kpa} kPa
+- Nivel de estanque: {live_tel.reservoir_level_percent} % (corte de bomba < 20%)
 - Bomba 5V: {'ENCENDIDA' if live_tel.pump_active else 'APAGADA'}
-- Servo Cenital: {live_tel.vent_servo_angle}°
-- Decisión JEV: {live_jev.reason}
+- Estado seguridad: {live_jev.reason}
 """
 
     api_key = settings.LLM_API_KEY.strip()
@@ -500,17 +509,24 @@ MEDICIONES REALES EN TIEMPO REAL:
                     {"role": "user", "content": request.question}
                 ],
                 "temperature": 0.3,
-                "max_tokens": 400
+                "max_tokens": 320
             }
             async with httpx.AsyncClient(timeout=20.0) as client:
                 res = await client.post(url, json=payload, headers=headers)
                 if res.status_code == 200:
                     data = res.json()
                     ai_answer = data["choices"][0]["message"]["content"]
+                    raw_usage = data.get("usage") or {}
+                    token_usage = {
+                        "prompt_tokens": int(raw_usage.get("prompt_tokens", 0)),
+                        "completion_tokens": int(raw_usage.get("completion_tokens", 0)),
+                        "total_tokens": int(raw_usage.get("total_tokens", 0)),
+                    } if raw_usage else None
                     return FarmChatResponse(
                         answer=ai_answer,
                         tools_consulted=tools_used + [f"DeepSeek ({settings.LLM_MODEL_NAME})"],
-                        model_used=settings.LLM_MODEL_NAME
+                        model_used=settings.LLM_MODEL_NAME,
+                        token_usage=token_usage,
                     )
                 else:
                     api_error_notice = f"⚠️ [Aviso: Fallo API externa HTTP {res.status_code} - Modo Local Activado]:\n"
@@ -523,23 +539,22 @@ MEDICIONES REALES EN TIEMPO REAL:
     q = request.question.lower()
     if any(k in q for k in ("bomba", "riego", "estanque", "calendario")):
         answer = (
-            f"El estanque reporta un nivel del {live_tel.reservoir_level_percent:.1f}%. "
-            f"La mini-bomba sumergible de 5V se encuentra {'ENCENDIDA recirculando' if live_tel.pump_active else 'APAGADA en ciclo de espera'}. "
-            f"Programación: ciclos de {live_prof.recirculation_cycle_minutes} min cada {live_prof.recirculation_interval_hours} horas. "
-            f"Evaluación JEV: {live_jev.reason}"
+            f"La Celda 01 ({live_prof.species_name}) reporta estanque al {live_tel.reservoir_level_percent:.1f}%. "
+            f"La bomba sumergible de 5V está {'ENCENDIDA' if live_tel.pump_active else 'APAGADA'}. "
+            f"Evaluación de seguridad: {live_jev.reason}"
         )
     elif any(k in q for k in ("temperatura", "humedad", "clima", "dpv")):
         answer = (
-            f"Temperatura ambiental: {live_tel.air_temperature:.1f}°C, humedad: {live_tel.air_humidity:.1f}%. "
-            f"El Déficit de Presión de Vapor (DPV) es {live_tel.vpd_kpa:.2f} kPa. "
-            f"Ventilación cenital servo a {live_tel.vent_servo_angle}°."
+            f"Celda 01 ({live_prof.species_name}): temperatura actual {live_tel.air_temperature:.1f}°C "
+            f"(óptimo {live_prof.optimal_temp_min_c}-{live_prof.optimal_temp_max_c}°C), "
+            f"humedad {live_tel.air_humidity:.1f}% (meta {live_prof.optimal_humidity_min}-{live_prof.optimal_humidity_max}%) "
+            f"y DPV {live_tel.vpd_kpa:.2f} kPa."
         )
     else:
         answer = (
-            f"Hola, soy el asistente de la Celda Hidropónica Piloto 01 ({live_prof.species_name}). "
-            f"Estado {live_jev.risk_level}: Temp {live_tel.air_temperature:.1f}°C, "
-            f"Humedad {live_tel.air_humidity:.1f}%, Estanque al {live_tel.reservoir_level_percent:.1f}%. "
-            f"Cada lectura se está guardando activamente en la base de datos relacional SQLite."
+            f"Estado de la Celda 01 ({live_prof.species_name}): Temp {live_tel.air_temperature:.1f}°C, "
+            f"Humedad {live_tel.air_humidity:.1f}%, DPV {live_tel.vpd_kpa:.2f} kPa, "
+            f"Estanque al {live_tel.reservoir_level_percent:.1f}% ({live_jev.risk_level})."
         )
 
     if api_error_notice:
@@ -548,5 +563,6 @@ MEDICIONES REALES EN TIEMPO REAL:
     return FarmChatResponse(
         answer=answer,
         tools_consulted=tools_used + ["Motor Local Heurístico"],
-        model_used="local-heuristics"
+        model_used="local-heuristics",
+        token_usage=None,
     )

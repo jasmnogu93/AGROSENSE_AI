@@ -315,6 +315,19 @@ def test_supabase_rest_adapter_roundtrip_mocked(client, monkeypatch):
                 "servo_angulo": 0,
                 "origen_dato": "SUPABASE_TEST",
             }]
+        if table == "estado_modulo" and method == "GET":
+            return [{
+                "modulo_id": "celda-01",
+                "temp_ambiente": 31.1,
+                "humedad_ambiente": 32.3,
+                "presion_hpa": 1004.9,
+                "nivel_estanque": 0.0,
+                "dpv_kpa": 3.06,
+                "bomba_encendida": False,
+                "servo_angulo": 0,
+                "pasos_motor_acumulados": 0,
+                "actualizado_en": "2026-12-02T19:15:00+00:00",
+            }]
         return []
 
     monkeypatch.setattr(settings, "SUPABASE_URL", "https://example.supabase.co")
@@ -335,6 +348,10 @@ def test_supabase_rest_adapter_roundtrip_mocked(client, monkeypatch):
     assert len(hist) == 1
     assert hist[0]["origen_dato"] == "SUPABASE_TEST"
     assert any(c[0] == "GET" and c[1] == "telemetria_historica" for c in calls)
+
+    st = db.load_module_state("celda-01")
+    assert st["reservoir_level_percent"] == 0.0
+    assert st["barometric_pressure_hpa"] == 1004.9
 
 
 def test_field_wokwi_pump_and_demo_cycle(client, monkeypatch):
@@ -372,5 +389,96 @@ def test_field_wokwi_pump_and_demo_cycle(client, monkeypatch):
     assert stop_demo.json()["irrigation_control"]["demo_enabled"] is False
     assert stop_demo.json()["irrigation_control"]["pump_active"] is False
     assert pump_calls == [True, False, True, False]
+
+
+def test_home_tower_ai_crop_report_and_apply_profile(client, monkeypatch):
+    """Verifica catálogo de cultivos, generación de informe IA y aplicación persistente de parámetros."""
+    monkeypatch.setattr(settings, "LLM_API_KEY", "")
+
+    crops_res = client.get("/api/v1/services/home-tower/crops")
+    assert crops_res.status_code == 200
+    assert len(crops_res.json()["catalog"]) >= 8
+
+    rep_res = client.post("/api/v1/services/home-tower/ai-report", json={"crop_name": "Albahaca"})
+    assert rep_res.status_code == 200
+    rep = rep_res.json()
+    assert "Albahaca" in rep["crop_name"]
+    assert rep["recommended_params"]["temp_min"] == 20.0
+    assert rep["recommended_params"]["temp_max"] == 27.0
+    assert len(rep["care_tips"]) == 3
+    assert rep["live_comparison"]["status"] in ("OPTIMO", "ATENCION", "CRITICO")
+
+    bad_prof = client.post(
+        "/api/v1/services/home-tower/profile",
+        json={"especie": "Albahaca", "temp_min": 28.0, "temp_max": 20.0, "humidity_min": 60.0, "humidity_max": 80.0},
+    )
+    assert bad_prof.status_code == 400
+
+    apply_res = client.post("/api/v1/services/home-tower/profile", json=rep["recommended_params"])
+    assert apply_res.status_code == 200
+    assert apply_res.json()["profile"]["especie"] == "Albahaca"
+    assert apply_res.json()["recirculation"]["duration_minutes"] == 12
+
+    st_res = client.get("/api/v1/services/home-tower/status")
+    assert st_res.status_code == 200
+    assert st_res.json()["tower_info"]["crop"] == "Albahaca"
+    assert st_res.json()["profile"]["temp_optima_max"] == 27.0
+
+    hist_res = client.get("/api/v1/services/home-tower/history?limit=6")
+    assert hist_res.status_code == 200
+    assert hist_res.json()["modulo"] == "celda-01"
+
+    # Verifica que el chat IA tome inmediatamente el cultivo aplicado (Albahaca)
+    monkeypatch.setattr(settings, "LLM_API_KEY", "")
+    chat_res = client.post("/api/v1/chat/farm", json={"question": "¿Cómo está la temperatura?"})
+    assert chat_res.status_code == 200
+    assert "Albahaca" in chat_res.json()["answer"]
+
+
+def test_home_tower_cycle_timer_seconds_and_cavitation_guard(client, monkeypatch):
+    """Verifica ciclos automáticos en segundos (20s/10s) y bloqueo anti-cavitación <20%."""
+    sent = []
+
+    def fake_pub(target, action, parameter_value=0.0):
+        sent.append((target, action, parameter_value))
+        return True
+
+    monkeypatch.setattr(mqtt_bridge, "publish_actuator_command", fake_pub)
+
+    # 1. Intervalo <= duración debe dar 400
+    bad = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 10, "duration_seconds": 10},
+    )
+    assert bad.status_code == 400
+
+    # 2. Nivel seguro (85%) -> 20s / 10s enciende bomba y luego detiene limpio
+    client.post("/api/v1/simulate/optimo")
+    ok = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["cycle_timer"]["enabled"] is True
+    assert ok.json()["cycle_timer"]["interval_seconds"] == 20
+    assert ok.json()["cycle_timer"]["duration_seconds"] == 10
+
+    stop = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": False, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert stop.status_code == 200
+    assert stop.json()["cycle_timer"]["enabled"] is False
+    assert sent[0] == ("bomba_agua", "ON", 10)
+    assert sent[1] == ("bomba_agua", "OFF", 0)
+
+    # 3. Nivel crítico (< 20%) bloquea inicio de ciclo con HTTP 400
+    client.post("/api/v1/simulate/estanque_vacio")
+    blocked = client.post(
+        "/api/v1/services/home-tower/cycle-timer",
+        json={"enabled": True, "interval_seconds": 20, "duration_seconds": 10},
+    )
+    assert blocked.status_code == 400
+
 
 
