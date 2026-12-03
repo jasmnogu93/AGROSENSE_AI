@@ -1,35 +1,40 @@
-# AgroSense AI (ASAI) — Plataforma Ciberfísica para Agricultura e Hidroponía Inteligente
+# AgroSense AI (ASAI) — Plataforma Ciberfísica Hidropónica Modular e IA Agronómica
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![ESP32](https://img.shields.io/badge/ESP32-IoT%20%2B%20MQTT-E7352C?logo=espressif&logoColor=white)
-![Android](https://img.shields.io/badge/Android-Java%20%2B%20Paho%20MQTT-3DDC84?logo=android&logoColor=white)
+![Android](https://img.shields.io/badge/Android-Java%20%2B%20Paho%20MQTT%20%2B%20IA-3DDC84?logo=android&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20SQLite-3ECF8E?logo=supabase&logoColor=white)
-![Pytest](https://img.shields.io/badge/Tests-13%20passed-10B981?logo=pytest&logoColor=white)
+![DeepSeek](https://img.shields.io/badge/DeepSeek-IA%20Agron%C3%B3mica-0EA5E9)
+![Pytest](https://img.shields.io/badge/Tests-15%20passed-10B981?logo=pytest&logoColor=white)
+![SDD](https://img.shields.io/badge/Metodolog%C3%ADa-Spec--Driven%20Development-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-**AgroSense AI (ASAI)** es una plataforma modular de monitoreo y automatización agrícola e hidropónica que integra **microcontroladores ESP32 (hardware real y simulación en Wokwi)**, mensajería asíncrona **MQTT**, un backend REST en **FastAPI**, persistencia híbrida **Supabase Cloud (PostgreSQL) + respaldo local SQLite**, dashboard web en tiempo real (`Chart.js`) y clientes móviles **Android**.
+**AgroSense AI (ASAI)** es una plataforma ciberfísica e inteligente para monitoreo y automatización de cultivos hidropónicos modulares. Combina **hardware IoT ESP32** (DHT11, BME280/BMP280, sensor resistivo de nivel y relé de bomba 5V), mensajería asíncrona **MQTT**, backend modular en **FastAPI**, persistencia híbrida **Supabase Cloud (PostgreSQL) + respaldo local SQLite**, asistente e informes agronómicos con **DeepSeek IA**, consola web SaaS Multi-Torre (`Chart.js`) y aplicación móvil nativa **Android** (`ASAIapp`).
 
 ---
 
-## Arquitectura del Sistema (SOA Tri-Servicio)
+## Arquitectura Híbrida del Sistema (Broker MQTT + SOA + Edge)
 
-El backend implementa una **Arquitectura Orientada a Servicios (SOA)** en un monolito modular con tres dominios aislados:
+La solución combina tres patrones complementarios desacoplados según latencia, seguridad física y escalabilidad:
 
-| Servicio | Router / Carpeta | Caso de Uso | Stack Principal |
-| :--- | :--- | :--- | :--- |
-| **`AgroFieldService`** | [`backend/app/routers/field_service.py`](backend/app/routers/field_service.py) · [`OrquideasApp/`](OrquideasApp) | **Invernadero de Orquídeas** (`80% HR`, `18–24 °C`), calendario semanal `L–D`, notificaciones, diagnóstico Wi-Fi/BT y alertas | FastAPI, `asyncio`, Supabase + SQLite, Chart.js, Wokwi |
-| **`HomeTowerService`** | [`backend/app/routers/home_tower_service.py`](backend/app/routers/home_tower_service.py) · [`ASAIapp/`](ASAIapp) · [`firmware/`](firmware) | **Mini Torre Hidropónica Domiciliaria** con telemetría en vivo y control de bomba, servo y motor paso a paso | ESP32 DevKit V1, MQTT (`EMQX`), Android Java + Eclipse Paho |
-| **`VerticalFarmService`** | [`backend/app/routers/vertical_farm_service.py`](backend/app/routers/vertical_farm_service.py) | **Invernadero Vertical Industrial** para escalamiento multi-rack y analítica comercial | FastAPI, Pydantic, DPV Tetens |
+1. **Patrón Broker (MQTT QoS 0 vía `broker.emqx.io:1883`):** Desacopla los sensores/actuadores del `ESP32` de los clientes (`ASAIapp` y puente backend `mqtt_bridge.py`). La app móvil mantiene telemetría en vivo y control directo de la bomba incluso si el servidor web local se detiene.
+2. **Arquitectura Orientada a Servicios (SOA Tri-Servicio en `FastAPI`):**
+   * **`HomeTowerService`** ([`backend/app/routers/home_tower_service.py`](backend/app/routers/home_tower_service.py) · [`ASAIapp/`](ASAIapp) · [`firmware/`](firmware)): Consola principal para **Torre 01 / Celda 01**, control manual y cíclico en segundos (`/cycle-timer`), informes agronómicos generados con IA (`/ai-report`, `/profile`) y chat contextual con métricas de tokens (`/api/v1/chat/farm`).
+   * **`AgroFieldService`** ([`backend/app/routers/field_service.py`](backend/app/routers/field_service.py) · [`OrquideasApp/`](OrquideasApp)): Invernadero de Orquídeas (`80% HR`, `18–24 °C`), calendario semanal `L–D`, notificaciones, diagnóstico Wi-Fi/BT y simulación Wokwi.
+   * **`VerticalFarmService`** ([`backend/app/routers/vertical_farm_service.py`](backend/app/routers/vertical_farm_service.py)): Visión industrial multi-rack y analítica agregada.
+3. **Procesamiento Edge Determinista (ESP32):** Cálculo fisiológico de DPV (fórmula de Tetens) y protección local anti-cavitación (`< 20%`) directamente en microcontrolador sin depender de internet ni de modelos LLM.
 
 ```mermaid
 flowchart LR
-    IOT["ESP32 / Simulador Wokwi<br/>(DHT11/DHT22 + Relé + Actuadores)"] <-->|MQTT QoS 0| BROKER["Broker MQTT<br/>broker.emqx.io:1883"]
+    IOT["ESP32 DevKit V1 / Wokwi<br/>(DHT11 + BME280 + Nivel + Relé 5V)"] <-->|MQTT QoS 0| BROKER["Broker MQTT<br/>broker.emqx.io:1883"]
     BROKER <-->|paho-mqtt Bridge| API["Backend FastAPI<br/>(Servicios SOA + asyncio)"]
     BROKER <-->|MqttAsyncClient| APP1["App Android<br/>ASAIapp (Java)"]
+    APP1 <-->|HTTP REST / LAN IP| API
     API -->|HTTPS PostgREST| SB["Supabase Cloud<br/>(PostgreSQL)"]
     API -.->|Fallback automático| SQLITE["SQLite Local<br/>(agrosense.db)"]
-    API <-->|REST JSON / Polling 5s| WEB["Dashboard Web<br/>(Tailwind + Chart.js)"]
+    API -->|HTTPS API| AI["DeepSeek IA / Wikipedia<br/>(Informes y Chat + Tokens)"]
+    API <-->|REST JSON / Polling 5s| WEB["Dashboard Web Multi-Torre<br/>(Tailwind + Chart.js)"]
     API <-->|Retrofit HTTP| APP2["App Android<br/>OrquideasApp (Java)"]
 ```
 
@@ -37,11 +42,22 @@ flowchart LR
 
 ## Decisiones Clave de Ingeniería
 
-- **Seguridad física determinista sin depender de internet ni IA:** en `HomeTowerService`, el firmware del ESP32 ejecuta corte inmediato de la bomba (`GPIO 26`) si el nivel del estanque cae bajo el `20%` (protección anti-cavitación) y aplica un pulso de lectura de `50 ms` en `GPIO 25` para evitar electrólisis en el sensor resistivo (`GPIO 34`).
-- **Resiliencia Cloud + Local:** [`backend/app/db.py`](backend/app/db.py) persiste en **Supabase PostgreSQL** mediante su API REST (`PostgREST`) cuando `SUPABASE_URL` y `SUPABASE_KEY` están configurados, y conmuta automáticamente a **SQLite** ante pérdida de conectividad o en pruebas aisladas.
-- **Ejecución no bloqueante:** el firmware utiliza temporización con `millis()` en `loop()` para mantener receptiva la escucha de comandos MQTT, mientras el backend usa `asyncio` para programar riegos semanales y ciclos demostrativos en segundo plano.
-- **Cálculo agronómico de DPV (Tetens):** estima el Déficit de Presión de Vapor en kPa a partir de temperatura y humedad relativa para diagnosticar estrés hídrico o riesgo de condensación.
-- **Pruebas automatizadas aisladas:** la suite en [`backend/tests/test_api.py`](backend/tests/test_api.py) ejecuta `13` pruebas sobre una base SQLite temporal y simulaciones mockeadas de MQTT y Supabase sin tocar datos reales.
+- **Seguridad física determinista antes que IA:** El firmware en [`firmware/esp32_asai_mqtt/esp32_asai_mqtt.ino`](firmware/esp32_asai_mqtt/esp32_asai_mqtt.ino) corta la bomba (`GPIO 26`) de forma inmediata si el estanque cae bajo `20%` y aplica pulso anti-electrólisis de `50 ms` en `GPIO 25` antes de leer `GPIO 34`.
+- **Lectura segura y servidor no bloqueante:** [`backend/app/db.py`](backend/app/db.py) preserva valores numéricos reales (incluyendo `0.0%` de estanque sin caer falsamente en valores por defecto) y [`backend/app/routers/home_tower_service.py`](backend/app/routers/home_tower_service.py) descarga consultas síncronas a Supabase mediante `asyncio.to_thread` / endpoints síncronos en threadpool para mantener `uvicorn` libre de bloqueos.
+- **Compatibilidad Android 17+ (`ACCESS_LOCAL_NETWORK`):** [`ASAIapp/`](ASAIapp) solicita en tiempo de ejecución el permiso de red local introducido en Android 17 junto a configuración dinámica de IP del servidor (`SharedPreferences`) y *debounce* de alertas críticas.
+- **IA Agronómica conectada a telemetría real:** Al seleccionar o escribir cualquier cultivo, la IA evalúa los sensores actuales de `Celda 01`, propone parámetros óptimos (Temperatura, HR, DPV, pH, EC), reporta consumo exacto de tokens (`prompt` / `completion`) y permite aplicar el perfil de forma persistente en un clic.
+- **Pruebas automatizadas aisladas (`15 passed`):** [`backend/tests/test_api.py`](backend/tests/test_api.py) valida reglas de seguridad, MQTT bridge, historial, ciclos en segundos, informes IA y adaptador Supabase mockeado sobre SQLite temporal.
+
+---
+
+## Metodología Spec-Driven Development (SDD) y Gobernanza Agéntica
+
+Este repositorio documenta todo su ciclo de ingeniería bajo **SDD**, trazable para revisión técnica:
+
+- **Contrato Operativo ([`AGENTS.md`](AGENTS.md)):** Define límites SOA, restricciones de hardware/Android inmutables, flujo de alineación previa, escala de ejecución agéntica en 3 niveles anti-desperdicio de tokens y política de contexto.
+- **Especificaciones Técnicas ([`specs/`](specs)):** Contratos detallados `spec-001` a `spec-009` (esquema SQL/Pydantic, DPV Tetens, pinout ESP32, arquitectura Android y estándares).
+- **Bitácora Verificada ([`specs/PROGRESS_LOGS.md`](specs/PROGRESS_LOGS.md)):** Registro cronológico auditable de cada hito, prueba ejecutada y estado de cumplimiento.
+- **Herramientas CLI de Contexto y Operación ([`scripts/`](scripts)):** [`scripts/project_context_snapshot.py`](scripts/project_context_snapshot.py) genera un mapa compacto del repositorio en ~30 ms (`--format md`), y [`scripts/check_demo.py`](scripts/check_demo.py) verifica en un paso IP local, DeepSeek, MQTT, Supabase, Firewall y APK.
 
 ---
 
@@ -59,40 +75,32 @@ flowchart LR
 
 ---
 
-## Inicio Rápido (3 Pasos)
+## Inicio Rápido
 
 ### 1. Configurar variables de entorno
-Copia la plantilla [`backend/.env.example`](backend/.env.example) como `backend/.env` (este último está excluido en `.gitignore`):
+Copia [`backend/.env.example`](backend/.env.example) como `backend/.env` (excluido en `.gitignore`):
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
 ```
 
-> Si dejas `SUPABASE_URL` y `SUPABASE_KEY` vacíos, el sistema funcionará inmediatamente con la base local **SQLite** (`backend/agrosense.db`).
+> Si dejas `SUPABASE_URL`, `SUPABASE_KEY` o `LLM_API_KEY` vacíos, el backend opera igualmente con **SQLite local** y **motor agronómico local + consulta botánica web**.
 
-### 2. Instalar dependencias y levantar el servidor FastAPI
+### 2. Lanzador de un clic en Windows (Recomendado)
+Ejecuta [`PREPARAR_Y_ENCENDER_FERIA.bat`](PREPARAR_Y_ENCENDER_FERIA.bat) para correr el diagnóstico previo ([`scripts/check_demo.py`](scripts/check_demo.py)), abrir el puerto `8000` en Firewall si hace falta, instalar el APK por USB o levantar el servidor FastAPI con la IP lista en el portapapeles.
+
+### 3. Levantamiento manual y suite de pruebas (`pytest`)
 
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# Levantar servidor FastAPI (accesible por celulares en el mismo Wi-Fi)
+Push-Location backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000; Pop-Location
+
+# Ejecutar pruebas automatizadas (esperado: 15 passed)
+Push-Location backend; .\.venv\Scripts\python.exe -m pytest tests/test_api.py -v; Pop-Location
 ```
 
-Luego abre en tu navegador:
 - **Dashboard Web:** `http://localhost:8000`
-- **Documentación interactiva Swagger:** `http://localhost:8000/docs`
-
-*(En Windows también puedes usar el lanzador [`INICIAR_SERVIDOR_AGROSENSE.bat`](INICIAR_SERVIDOR_AGROSENSE.bat).)*
-
-### 3. Ejecutar la suite de pruebas (`pytest`)
-
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest tests/test_api.py -v
-```
-
-Resultado esperado: **`13 passed`**.
+- **Swagger API:** `http://localhost:8000/docs`
 
 ---
 
@@ -100,52 +108,54 @@ Resultado esperado: **`13 passed`**.
 
 ```text
 AGROSENSE_AI/
+├── AGENTS.md                              # Contrato operativo SDD (v4.0) y gobernanza agéntica
+├── PREPARAR_Y_ENCENDER_FERIA.bat          # Menú de diagnóstico, Firewall 8000, APK USB y servidor
+├── INICIAR_SERVIDOR_AGROSENSE.bat         # Lanzador rápido FastAPI (--host 0.0.0.0)
+├── scripts/
+│   ├── project_context_snapshot.py        # Snapshot compacto del repo para agentes (~30 ms)
+│   └── check_demo.py                      # Verificación pre-vuelo de red, DeepSeek, MQTT y BD
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                      # Punto de entrada FastAPI y ciclo de vida MQTT/Scheduler
-│   │   ├── config.py                    # Carga segura de variables de entorno (.env)
-│   │   ├── db.py                        # Adaptador híbrido Supabase Cloud (PostgREST) + SQLite
-│   │   ├── mqtt_bridge.py               # Suscripción y publicación bidireccional MQTT (EMQX)
-│   │   ├── database_schema_supabase.sql # Esquema relacional PostgreSQL para Supabase
-│   │   ├── routers/                     # Servicios SOA: field_service, home_tower_service, vertical_farm_service
-│   │   └── templates/index.html         # Dashboard adaptativo tri-servicio con Chart.js
-│   ├── tests/test_api.py                # Suite automatizada pytest (13 pruebas)
-│   ├── .env.example                     # Plantilla segura sin credenciales
+│   │   ├── main.py                        # FastAPI, chat botánico con tokens y ciclo de vida MQTT
+│   │   ├── config.py                      # Carga de variables de entorno (.env)
+│   │   ├── db.py                          # Adaptador híbrido Supabase Cloud (PostgREST) + SQLite
+│   │   ├── mqtt_bridge.py                 # Puente MQTT bidireccional (EMQX)
+│   │   ├── database_schema_supabase.sql   # Esquema PostgreSQL para Supabase
+│   │   ├── routers/                       # Servicios SOA: home_tower, field, vertical_farm
+│   │   └── templates/index.html           # Consola Web Multi-Torre botánica (Chart.js + SVG)
+│   ├── tests/test_api.py                  # Suite automatizada pytest (15 pruebas)
+│   ├── .env.example                       # Plantilla segura sin credenciales
 │   └── requirements.txt
 ├── firmware/
-│   ├── esp32_asai_mqtt/                 # Firmware ESP32 DevKit V1 (Mini Torre Hidropónica)
-│   └── wokwi_orquideas_mqtt/            # Firmware ESP32 + DHT22 + Relé (Invernadero Orquídeas)
-├── ASAIapp/                             # App Android Java + Eclipse Paho MQTT (Mini Torre)
-├── OrquideasApp/                        # App Android Java + Retrofit HTTP (Invernadero Orquídeas)
-├── docs/assets/                         # Capturas reales del sistema y simulación
-├── specs/                               # Especificaciones de arquitectura, contratos API y bitácora SDD
-├── SECURITY.md                          # Política de manejo de secretos y roadmap de seguridad
-└── LICENSE                              # Licencia MIT
+│   ├── esp32_asai_mqtt/                   # Firmware ESP32 DevKit V1 (Mini Torre Celda 01)
+│   └── wokwi_orquideas_mqtt/              # Firmware ESP32 + DHT22 + Relé (Simulación Orquídeas)
+├── ASAIapp/                               # App Android Java + Eclipse Paho MQTT + IA/Chat HTTP
+├── OrquideasApp/                          # App Android Java + Retrofit HTTP (Orquídeas)
+├── docs/assets/                           # Capturas del dashboard y simulación
+├── specs/                                 # Especificaciones spec-001..009 y PROGRESS_LOGS.md
+├── SECURITY.md                            # Política de secretos y roadmap de seguridad
+└── LICENSE                                # Licencia MIT
 ```
 
 ---
 
 ## Seguridad y Hoja de Ruta a Producción
 
-Este proyecto nació como **MVP funcional académico e integrador** (`Santo Tomás, Sede Temuco`), por lo que prioriza la portabilidad demostrativa:
+- **Estado actual (MVP demostrativo):**
+  - Credenciales de Supabase y DeepSeek aisladas en `backend/.env` local (nunca versionadas en Git).
+  - Broker MQTT público (`broker.emqx.io:1883`) para interoperabilidad en laboratorio y Wokwi.
+- **Evolución planificada a producción:**
+  1. Migrar enlace IoT a **MQTT sobre TLS (`8883`)** con credenciales por dispositivo y ACL por tópico.
+  2. Activar **Row Level Security (RLS)** en Supabase PostgreSQL y rotación de llaves.
+  3. Añadir autenticación **JWT / OAuth2**, *rate limiting* en FastAPI y pipeline **CI (`pytest` + Gradle)** en GitHub Actions.
 
-- **Estado actual (MVP):**
-  - Secretos desacoplados en `.env` local (nunca versionados en Git).
-  - Broker MQTT público (`broker.emqx.io:1883`) sin autenticación para facilitar pruebas en Wokwi/hardware de laboratorio.
-  - Esquema Supabase con `RLS` deshabilitado en entorno demo para acceso directo desde el prototipo backend.
-- **Evolución planificada para producción:**
-  1. Migrar el enlace IoT a **MQTT sobre TLS (puerto `8883`)** con credenciales únicas por nodo ESP32 y ACL por tópico.
-  2. Activar **Row Level Security (RLS)** en todas las tablas de Supabase PostgreSQL y rotación periódica de llaves.
-  3. Incorporar autenticación **JWT / OAuth2** y rate limiting en los endpoints de escritura FastAPI.
-  4. Contenerizar el backend con **Docker** y agregar pipeline **CI en GitHub Actions** ejecutando `pytest` en cada Push/PR.
-
-Consulta los detalles en [`SECURITY.md`](SECURITY.md).
+Más detalles en [`SECURITY.md`](SECURITY.md).
 
 ---
 
 ## Equipo y Licencia
 
-- **Jonathan Seguel** — Backend FastAPI, Arquitectura SOA, Integración Supabase Cloud, Puente MQTT y Dashboard Web.
+- **Jonathan Seguel** — Arquitectura Híbrida SOA/MQTT, Backend FastAPI, Integración Supabase Cloud, IA Agronómica (DeepSeek), Dashboard Web Multi-Torre y App Android (`ASAIapp`).
 - **Miguel Torres** — Firmware ESP32, integración de sensores y actuadores IoT.
 - **Marcos Bustos** — Cliente móvil Android (`OrquideasApp`).
 
